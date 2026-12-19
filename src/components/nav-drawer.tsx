@@ -36,7 +36,7 @@ export default function NavDrawer({
           {/* توهّج هوية خافت خلف الشعار */}
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,oklch(0.455_0.19_292/0.10),transparent_55%,oklch(0.56_0.2_338/0.08))]"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,oklch(0.455_0.104_157/0.10),transparent_55%,oklch(0.56_0.2_338/0.08))]"
           />
           <SheetTitle className="relative text-start">
             {/* الشعار مع الاسم الكامل — مثل شريط التطبيق تماماً */}
@@ -51,7 +51,7 @@ export default function NavDrawer({
         <div className="relative shrink-0 border-t px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 text-center">
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,oklch(0.455_0.19_292/0.06),transparent)]"
+            className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,oklch(0.455_0.104_157/0.06),transparent)]"
           />
           <p className="relative truncate text-[10.5px] font-semibold text-muted-foreground/70">
             {t("app.name")} · v3.30.1

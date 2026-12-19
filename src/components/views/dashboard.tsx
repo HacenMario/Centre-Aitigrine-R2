@@ -119,7 +119,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
     { icon: GraduationCap, label: t("dash.amtCourses"), value: `${money(dash?.coursesExpected || 0)} (${dash?.coursesEnrolled ?? 0})`, cls: "text-sky-600 dark:text-sky-400" },
     { icon: Sparkles, label: t("dash.amtServicesPaid"), value: money(dash?.servicesPaid || 0), cls: "text-emerald-600 dark:text-emerald-400" },
     { icon: Sparkles, label: t("dash.amtServicesUnpaid"), value: money(dash?.servicesUnpaid || 0), cls: "text-amber-600 dark:text-amber-400" },
-    { icon: BookOpenText, label: t("dash.amtEbooks"), value: `${money(dash?.ebooksPaid || 0)} (${dash?.ebooksCount ?? 0})`, cls: "text-violet-600 dark:text-violet-400" },
+    { icon: BookOpenText, label: t("dash.amtEbooks"), value: `${money(dash?.ebooksPaid || 0)} (${dash?.ebooksCount ?? 0})`, cls: "text-green-600 dark:text-green-400" },
   ];
 
   const cards: { icon: typeof UsersRound; label: string; value: string; cls?: string }[] = [
@@ -136,7 +136,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
   ];
 
   /* ★ v3.23: بطاقة الخدمات الأكثر طلباً — دائرة نسب مؤية بأسماء كاملة بلا اقتصاص */
-  const PIE_COLORS = ["#0f766e", "#0ea5e9", "#8b5cf6", "#f59e0b", "#ef4444", "#10b981", "#3b82f6", "#a855f7"];
+  const PIE_COLORS = ["#0f766e", "#0ea5e9", "#22c55e", "#f59e0b", "#ef4444", "#10b981", "#3b82f6", "#84cc16"];
   const pieTotal = (dash?.topServices || []).reduce((a, s) => a + s.count, 0);
   const pieData = (dash?.topServices || []).map((s) => ({
     fullName: s.name,

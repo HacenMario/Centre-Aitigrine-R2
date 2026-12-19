@@ -242,7 +242,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
             </span>
           </div>
           <div className="relative z-10 flex flex-col items-center gap-4 py-8 text-center">
-            <span className="rounded-full bg-[conic-gradient(from_140deg,oklch(0.8_0.11_292),oklch(0.85_0.14_340),oklch(0.85_0.09_222),oklch(0.8_0.11_292))] p-[3px] shadow-2xl shadow-black/40">
+            <span className="rounded-full bg-[conic-gradient(from_140deg,oklch(0.8_0.11_157),oklch(0.85_0.14_340),oklch(0.85_0.09_222),oklch(0.8_0.11_157))] p-[3px] shadow-2xl shadow-black/40">
               <span className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-white/10 backdrop-blur">
                 {titles[tab].icon}
               </span>

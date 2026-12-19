@@ -255,7 +255,7 @@ export default function Payroll({ navigate }: { navigate: Navigate }) {
           <Card className="ait-card overflow-hidden rounded-3xl shadow-sm">
             <CardContent className="p-5 sm:p-6 space-y-4">
               <h2 className="font-black flex items-center gap-2 text-base sm:text-lg">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600">
                   <Banknote className="h-5 w-5" />
                 </span>
                 {t("pay.assistantTitle")}

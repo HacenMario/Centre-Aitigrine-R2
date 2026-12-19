@@ -229,7 +229,7 @@ export default function MediaManager() {
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={`/api/media/${row.name}`} alt="" loading="lazy" className="h-12 w-12 object-cover" />
                     ) : isVideo(row.name) ? (
-                      <Film className="h-5 w-5 text-violet-600" />
+                      <Film className="h-5 w-5 text-emerald-600" />
                     ) : isPdf(row.name) ? (
                       <FileText className="h-5 w-5 text-rose-600" />
                     ) : (

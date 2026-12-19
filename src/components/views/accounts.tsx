@@ -68,7 +68,7 @@ type ServiceRow = { _id: string; title: string; titleFr?: string; titleEn?: stri
 
 const ROLE_BADGE: Record<string, string> = {
   admin: "bg-rose-500/12 text-rose-700 dark:text-rose-400 border-rose-500/25",
-  assistant: "bg-violet-500/12 text-violet-700 dark:text-violet-400 border-violet-500/25",
+  assistant: "bg-green-500/12 text-green-700 dark:text-green-400 border-green-500/25",
   specialist: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
   trainer: "bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/25",
   client: "bg-sky-500/12 text-sky-700 dark:text-sky-400 border-sky-500/25",
@@ -260,7 +260,7 @@ export default function Accounts({ navigate }: { navigate: Navigate }) {
                 )}
                 {/* ★ v3.23: شارة نسبة الأخصائي — مرئية للإدارة في قائمة الحسابات */}
                 {a.role === "specialist" && a.payModel === "salary" ? (
-                  <Badge variant="outline" className="bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25 gap-1">
+                  <Badge variant="outline" className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/25 gap-1">
                     <Wallet className="h-3 w-3" aria-hidden="true" />
                     <span className="font-bold">{t("pm.salaryBadge")}</span>
                   </Badge>

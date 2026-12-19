@@ -250,7 +250,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-3.5">
                     <span className="flex items-center gap-2 text-sm font-bold">
-                      <Banknote className="h-4 w-4 text-violet-500 shrink-0" />
+                      <Banknote className="h-4 w-4 text-emerald-500 shrink-0" />
                       {t("rep.assistantNet")}
                     </span>
                     <span className="text-sm font-black tabular-nums break-all">
