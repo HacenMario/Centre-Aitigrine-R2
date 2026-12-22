@@ -16,7 +16,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { LogIn, ShieldCheck, Phone, KeyRound, UserRound, Info, UserPlus, LifeBuoy, Send, Eye, EyeOff, Stethoscope, HeartHandshake, Droplet, Cake, Sparkles, BadgeCheck } from "lucide-react";
+import { LogIn, ShieldCheck, Phone, KeyRound, UserRound, Info, UserPlus, LifeBuoy, Send, Eye, EyeOff, Stethoscope, HeartHandshake, Droplet, Cake } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { BLOOD_TYPES } from "@/lib/blood";
@@ -231,43 +231,9 @@ export default function Login({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-1 py-6 sm:py-10">
-      <div className="grid items-stretch gap-5 lg:grid-cols-[0.82fr_1.18fr] lg:gap-0">
-        {/* ★ v6 — اللوح التجسيدي «Prism»: شفق عميق + مدار شعار + نقاط الثقة */}
-        <aside className="ait-login-side relative hidden flex-col justify-between overflow-hidden rounded-[2rem] p-8 lg:flex lg:rounded-e-none">
-          <div className="relative z-10">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-[12px] font-bold text-white ring-1 ring-white/20 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />
-              {t("landing.heroBadge")}
-            </span>
-          </div>
-          <div className="relative z-10 flex flex-col items-center gap-4 py-8 text-center">
-            <span className="rounded-full bg-[conic-gradient(from_140deg,oklch(0.8_0.11_157),oklch(0.85_0.14_340),oklch(0.85_0.09_222),oklch(0.8_0.11_157))] p-[3px] shadow-2xl shadow-black/40">
-              <span className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full bg-white/10 backdrop-blur">
-                {titles[tab].icon}
-              </span>
-            </span>
-            <h2 className="text-xl font-black leading-relaxed text-white">{titles[tab].title}</h2>
-            <p className="max-w-64 text-[13px] leading-relaxed text-white/70">{titles[tab].sub}</p>
-          </div>
-          <div className="relative z-10 space-y-2">
-            {[
-              { icon: BadgeCheck, label: t("landing.trust1") },
-              { icon: ShieldCheck, label: t("landing.trust2") },
-              { icon: Sparkles, label: t("landing.trust3") },
-            ].map((b, i) => (
-              <p key={i} className="flex items-center gap-2.5 rounded-xl bg-white/8 px-3.5 py-2.5 text-[12.5px] font-bold text-white/85 ring-1 ring-white/12 backdrop-blur">
-                <b.icon className="h-4 w-4 shrink-0 text-white" />
-                {b.label}
-              </p>
-            ))}
-          </div>
-        </aside>
-
-        {/* عمود النموذج */}
-        <div className="min-w-0 space-y-4 lg:p-1">
+    <div className="mx-auto w-full max-w-md px-1 py-6 sm:py-10">
       {/* شرائح البوابات الثلاث — نمط طمأنينة */}
-      <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-muted/60 p-1.5" role="tablist">
+      <div className="mb-4 grid grid-cols-3 gap-1.5" role="tablist">
         {([
           { as: "client" as Portal, label: t("nav.loginClient"), icon: <UserRound className="h-4 w-4" /> },
           { as: "specialist" as Portal, label: t("nav.loginSpecialist"), icon: <Stethoscope className="h-4 w-4" /> },
@@ -282,8 +248,8 @@ export default function Login({ onDone }: { onDone: () => void }) {
             className={cn(
               "flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:text-[13px]",
               portal === p.as
-                ? "bg-[linear-gradient(115deg,var(--primary),color-mix(in_oklab,var(--primary)_55%,oklch(0.62_0.21_340)))] text-primary-foreground shadow-md shadow-primary/30"
-                : "text-muted-foreground hover:bg-background hover:text-foreground"
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
+                : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
             {p.icon}
@@ -292,9 +258,9 @@ export default function Login({ onDone }: { onDone: () => void }) {
         ))}
       </div>
 
-      <Card className="overflow-hidden rounded-[1.75rem] border shadow-xl shadow-primary/10">
-        <div className="ait-hero-gradient relative space-y-2 px-6 py-7 text-center">
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/30">
+      <Card className="overflow-hidden rounded-[1.75rem] border shadow-xl shadow-primary/5">
+        <div className="ait-hero-gradient space-y-2 px-6 py-8 text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
             {titles[tab].icon}
           </span>
           <h1 className="pt-2 text-lg font-black leading-snug sm:text-xl">{titles[tab].title}</h1>
@@ -314,7 +280,7 @@ export default function Login({ onDone }: { onDone: () => void }) {
                 className={cn(
                   "flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-2.5 text-xs font-bold transition-all sm:text-[13px]",
                   tab === tb.key
-                    ? "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-md shadow-primary/30"
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20"
                     : "bg-muted/70 text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
@@ -552,8 +518,6 @@ export default function Login({ onDone }: { onDone: () => void }) {
           )}
         </CardContent>
       </Card>
-        </div>{/* نهاية عمود النموذج */}
-      </div>{/* نهاية شبكة اللوحين */}
     </div>
   );
 }

@@ -194,7 +194,7 @@ export default function Earnings({ navigate }: { navigate: Navigate }) {
                     <Bar
                       dataKey={isSalary ? "sessions" : "dues"}
                       name={isSalary ? t("earn.chartSessions") : t("earn.dues")}
-                      fill={isSalary ? "#0c673e" : "#0f766e"}
+                      fill={isSalary ? "#7c3aed" : "#0f766e"}
                       radius={[6, 6, 0, 0]}
                       barSize={26}
                     />

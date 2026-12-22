@@ -3,10 +3,12 @@
  * نافذة التقييمات — نمط طمأنينة:
  * • عرض متوسط النجوم + التوزيع + آخر التقييمات (للجميع)
  * • العميل الذي أتمّ جلسة مع الأخصائي يمكنه التقييم (1-5 نجوم + تعليق)
- * تُفتح من بطاقات الأخصائيين ومن مواعيدي بعد انتهاء الجلسة
+ * • ★ v3.31: رد المركز يظهر للجميع تحت التعليق — والإدارة ترد وتحرر من هنا مباشرة
+ *   (نفس محرك إدارة السمعة — كل حفظ يوثَّق في سجل التدقيق)
+ * تُفتح من بطاقات الأخصائيين ومن مواعيدي بعد انتهاء الجلسة ومن الملف الكامل
  */
 import { useCallback, useEffect, useState } from "react";
-import { Star, Sparkles, MessageSquareQuote } from "lucide-react";
+import { Star, Sparkles, MessageSquareQuote, PenLine, X } from "lucide-react";
 import { useApp } from "@/lib/app-context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -35,7 +37,7 @@ type RatingsData = {
   avg: number;
   count: number;
   distribution: { stars: number; count: number }[];
-  items: { _id: string; stars: number; comment: string; clientName: string; createdAt: string }[];
+  items: { _id: string; stars: number; comment: string; reply: string; replyAt: string | null; clientName: string; createdAt: string }[];
   myRating: { stars: number; comment: string } | null;
   canRate: boolean;
 };
@@ -58,6 +60,10 @@ export default function RatingsDialog({
   const [hover, setHover] = useState(0);
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState(false);
+  /* ★ v3.31: محرر رد المركز — للإدارة، تقييم واحد في كل مرة */
+  const isAdmin = me?.role === "admin";
+  const [replyEdit, setReplyEdit] = useState<{ id: string; text: string } | null>(null);
+  const [replyBusy, setReplyBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!specialistId) return;
@@ -77,6 +83,27 @@ export default function RatingsDialog({
     } catch {}
     setLoading(false);
   }, [specialistId, me?._id]);
+
+  /* حفظ رد المركز — بعد تعريف load (يعيد الجلب ليحدّث العرض العام فوراً) */
+  const saveReply = useCallback(async () => {
+    if (!replyEdit) return;
+    setReplyBusy(true);
+    try {
+      const r = await fetch(`/api/ratings/${replyEdit.id}`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reply: replyEdit.text }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        toast.success(replyEdit.text.trim() ? t("rsm.replySaved") : t("rsm.replyRemoved"));
+        setReplyEdit(null);
+        load();
+      } else toast.error(j.error || t("common.error"));
+    } catch {
+      toast.error(t("err.conn"));
+    }
+    setReplyBusy(false);
+  }, [replyEdit, t, load]);
 
   useEffect(() => {
     if (open) load();
@@ -214,11 +241,48 @@ export default function RatingsDialog({
                         <StarsRow value={it.stars} size="h-3.5 w-3.5" />
                       </div>
                       {it.comment && (
-                        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{it.comment}</p>
+                        <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground break-words">{it.comment}</p>
                       )}
-                      <p className="mt-1 text-[10px] text-muted-foreground/70">
-                        {new Date(it.createdAt).toLocaleDateString(locale)}
-                      </p>
+                      {/* ★ v3.31: رد المركز يظهر للجميع تحت التعليق */}
+                      {it.reply && replyEdit?.id !== it._id && (
+                        <div className="mt-2 rounded-lg border border-primary/20 bg-primary/[0.05] p-2.5">
+                          <p className="text-[11px] font-black text-primary">{t("rsm.centerReply")}</p>
+                          <p className="mt-0.5 text-[12px] leading-relaxed text-foreground/85 break-words">{it.reply}</p>
+                        </div>
+                      )}
+                      {/* ★ v3.31: الإدارة ترد وتحرر الرد من نفس النافذة */}
+                      {isAdmin && replyEdit?.id === it._id && (
+                        <div className="mt-2 space-y-2 rounded-lg border border-primary/25 bg-primary/[0.04] p-2.5">
+                          <Textarea
+                            value={replyEdit.text}
+                            onChange={(e) => setReplyEdit({ id: it._id, text: e.target.value })}
+                            rows={2}
+                            maxLength={600}
+                            placeholder={t("rsm.replyPh")}
+                          />
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Button size="sm" onClick={saveReply} disabled={replyBusy} className="h-8 gap-1.5 rounded-lg text-xs">
+                              <MessageSquareQuote className="h-3.5 w-3.5" />
+                              {replyBusy ? t("common.saving") : t("rsm.saveReply")}
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => setReplyEdit(null)} className="h-8 gap-1.5 text-xs">
+                              <X className="h-3.5 w-3.5" /> {t("common.cancel")}
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                      <div className="mt-1 flex items-center justify-between gap-2">
+                        <p className="text-[10px] text-muted-foreground/70">
+                          {new Date(it.createdAt).toLocaleDateString(locale)}
+                        </p>
+                        {isAdmin && replyEdit?.id !== it._id && (
+                          <Button size="sm" variant="ghost" className="h-7 gap-1 rounded-lg px-2 text-[11px] text-primary"
+                            onClick={() => setReplyEdit({ id: it._id, text: it.reply || "" })}>
+                            <PenLine className="h-3 w-3" />
+                            {it.reply ? t("rsm.editReply") : t("rsm.reply")}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   ))}
                 </div>

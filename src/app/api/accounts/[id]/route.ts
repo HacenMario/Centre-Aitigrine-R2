@@ -151,6 +151,24 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
         $set.salaryAmount = n;
       }
     }
+    /* ★ v3.31: إدارة ذاتية للتوفر — قفل/فتح تعديل الأوقات من ملف الأخصائي
+       ★ على غير الأخصائي — القيمة الافتراضية true تُتجاهل بهدوء (نمط التسامح) */
+    if (b.allowSelfSchedule !== undefined) {
+      if (target.role !== "specialist") {
+        if (b.allowSelfSchedule === false) return fail(400, "إدارة الأوقات الذاتية تُضبط لحسابات الأخصائيين فقط");
+      } else {
+        $set.allowSelfSchedule = b.allowSelfSchedule !== false;
+      }
+    }
+    /* ★ v3.31: شارة «أخصائي من خارج المركز» — تظهر للإدارة فقط ولا تُنشر للزوار
+       ★ على غير الأخصائي — القيمة false الرمزية تُتجاهل بهدوء */
+    if (b.isExternal !== undefined) {
+      if (target.role !== "specialist") {
+        if (b.isExternal === true) return fail(400, "شارة الخارج تُضبط لحسابات الأخصائيين فقط");
+      } else {
+        $set.isExternal = b.isExternal === true;
+      }
+    }
     /* ★ v3.24.2: تاريخ الميلاد الكامل — للإدارة على حسابات العملاء (نفس نمط التسامح) */
     if (b.birthDate !== undefined) {
       const bd = String(b.birthDate || "").trim();

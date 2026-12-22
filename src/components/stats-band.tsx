@@ -37,20 +37,20 @@ function useCountUp(target: number, active: boolean, duration = 1400): number {
 }
 
 function StatCell({
-  icon: Icon, value, label, active, delay, plus = false, divider = false,
+  icon: Icon, value, label, active, delay, plus = false,
 }: {
-  icon: typeof UsersRound; value: number; label: string; active: boolean; delay: number; plus?: boolean; divider?: boolean;
+  icon: typeof UsersRound; value: number; label: string; active: boolean; delay: number; plus?: boolean;
 }) {
   const n = useCountUp(value, active);
   return (
     <div
-      className={`ait-stat group relative flex flex-col items-center gap-2 rounded-2xl px-3 py-5 text-center ${divider ? "before:absolute before:inset-y-4 before:start-0 before:hidden before:w-px before:bg-border/70 lg:before:block" : ""}`}
+      className="ait-stat group flex flex-col items-center gap-2 rounded-2xl px-3 py-5 text-center"
       style={{ animationDelay: `${delay}ms` }}
     >
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-fuchsia-500/10 to-cyan-400/20 text-primary shadow-sm ring-1 ring-primary/15 group-hover:scale-110 group-hover:shadow-md group-hover:shadow-primary/25 transition-all">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/18 to-accent/25 text-primary shadow-sm group-hover:scale-110 transition-transform">
         <Icon className="h-6 w-6" />
       </span>
-      <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none ait-gradient-text" dir="ltr">
+      <span className="text-2xl sm:text-3xl font-black tabular-nums leading-none text-foreground" dir="ltr">
         {n.toLocaleString("en-US")}
         {plus && value > 0 && <span className="text-primary">+</span>}
       </span>
@@ -100,23 +100,14 @@ export default function StatsBand() {
   ];
 
   return (
-    <section ref={ref} className="space-y-8">
+    <section ref={ref} className="space-y-6">
       <div className="text-center space-y-1.5 mx-auto max-w-xl">
         <h2 className="text-2xl sm:text-3xl font-black">{t("stats.title")}</h2>
         <p className="text-muted-foreground">{t("stats.sub")}</p>
       </div>
-      <div className="ait-stats-band grid grid-cols-2 gap-1.5 rounded-[2rem] p-3 sm:p-5 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="ait-stats-band grid grid-cols-2 gap-2 rounded-[2rem] p-3 sm:p-5 sm:grid-cols-3 lg:grid-cols-6">
         {cells.map((c, i) => (
-          <StatCell
-            key={i}
-            icon={c.icon}
-            value={c.value}
-            label={c.label}
-            active={visible}
-            delay={i * 70}
-            plus={c.plus}
-            divider={i > 0}
-          />
+          <StatCell key={i} icon={c.icon} value={c.value} label={c.label} active={visible} delay={i * 70} plus={c.plus} />
         ))}
       </div>
     </section>

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0c673e",
+  themeColor: "#0d7a6f",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -28,10 +28,10 @@ export default async function RootLayout({
   return (
     <html lang="ar" dir="rtl" className={theme === "dark" ? "dark" : ""} style={{ colorScheme: theme }} suppressHydrationWarning>
       <head>
-        {/* v6: خط Rubik (عربي + لاتيني) مستضاف محلياً في /fonts — بلا Google Fonts وقت
-            التشغيل: لا انتظار شبكة، لا أوزان ناقصة، لا تشوّه حروف على أي جهاز */}
-        <link rel="preload" href="/fonts/rubik-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-        <link rel="preload" href="/fonts/rubik-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {/* v3.6: الخطوط (Inter + Cairo) مستضافة محلياً في /fonts — بلا Google Fonts وقت
+            التشغيل: لا انتظار شبكة، لا أوزان ناقصة، لا تشوّه حروف في FR/EN على أي جهاز */}
+        <link rel="preload" href="/fonts/cairo-arabic.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className="antialiased bg-background text-foreground font-cairo min-h-dvh">
         {children}

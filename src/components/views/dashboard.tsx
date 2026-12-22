@@ -19,7 +19,7 @@ import {
   CircleCheckBig, XCircle, Wallet, PiggyBank, FolderHeart, MessageSquareHeart, KeyRound,
   ArrowLeft, ArrowRight, Wifi, MapPinned, RefreshCw, Coins, GraduationCap, Sparkles, Banknote,
   BarChart3, TrendingUp, ShieldCheck, ChartPie, Download, FileSpreadsheet, DatabaseBackup,
-  BookOpenText,
+  BookOpenText, Star,
 } from "lucide-react";
 import type { Navigate } from "@/lib/nav";
 import { localeOf } from "@/components/tri-input";
@@ -42,10 +42,20 @@ type Dash = {
   growth?: { month: string; count: number; total: number }[];
 };
 
+/* ★ v3.31: التحليلات الإدارية — مؤشرات أعمق تُكمّل العدادات التشغيلية */
+type Ana = {
+  kpis: { fillAvg: number; cancelRate30: number; avgRating: number; ratingCount: number; newClientsMonth: number };
+  fillRate: { id: string; name: string; available: number; booked: number; rate: number }[];
+  monthly: { month: string; completed: number; cancelled: number; cancelRate: number; newClients: number; returningClients: number }[];
+  specialistPerf: { id: string; name: string; completed: number; cancelled: number; revenue: number; rating: number; ratingCount: number }[];
+};
+
 export default function Dashboard({ navigate }: { navigate: Navigate }) {
   const { t, lang, me } = useApp();
   const [stats, setStats] = useState<Stats | null>(null);
   const [dash, setDash] = useState<Dash | null>(null);
+  /* ★ v3.31: بيانات التحليلات — جلب منفصل يُحدَّث مع نفس دورة التحديث */
+  const [ana, setAna] = useState<Ana | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const dir = lang === "ar" ? "rtl" : "ltr";
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
@@ -60,6 +70,12 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
         const j = await r.json();
         setStats(j.stats || null);
         setDash(j.dashboard || null);
+      }
+      /* ★ v3.31: التحليلات الإدارية — تُحدَّث بنفس الدورة (45 ثانية + عند العودة للصفحة) */
+      const ra = await fetch("/api/analytics", { cache: "no-store" });
+      if (ra.ok) {
+        const ja = await ra.json();
+        setAna(ja);
       }
     } catch {}
     setRefreshing(false);
@@ -119,7 +135,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
     { icon: GraduationCap, label: t("dash.amtCourses"), value: `${money(dash?.coursesExpected || 0)} (${dash?.coursesEnrolled ?? 0})`, cls: "text-sky-600 dark:text-sky-400" },
     { icon: Sparkles, label: t("dash.amtServicesPaid"), value: money(dash?.servicesPaid || 0), cls: "text-emerald-600 dark:text-emerald-400" },
     { icon: Sparkles, label: t("dash.amtServicesUnpaid"), value: money(dash?.servicesUnpaid || 0), cls: "text-amber-600 dark:text-amber-400" },
-    { icon: BookOpenText, label: t("dash.amtEbooks"), value: `${money(dash?.ebooksPaid || 0)} (${dash?.ebooksCount ?? 0})`, cls: "text-green-600 dark:text-green-400" },
+    { icon: BookOpenText, label: t("dash.amtEbooks"), value: `${money(dash?.ebooksPaid || 0)} (${dash?.ebooksCount ?? 0})`, cls: "text-violet-600 dark:text-violet-400" },
   ];
 
   const cards: { icon: typeof UsersRound; label: string; value: string; cls?: string }[] = [
@@ -136,7 +152,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
   ];
 
   /* ★ v3.23: بطاقة الخدمات الأكثر طلباً — دائرة نسب مؤية بأسماء كاملة بلا اقتصاص */
-  const PIE_COLORS = ["#0f766e", "#0ea5e9", "#22c55e", "#f59e0b", "#ef4444", "#10b981", "#3b82f6", "#84cc16"];
+  const PIE_COLORS = ["#0f766e", "#0ea5e9", "#8b5cf6", "#f59e0b", "#ef4444", "#10b981", "#3b82f6", "#a855f7"];
   const pieTotal = (dash?.topServices || []).reduce((a, s) => a + s.count, 0);
   const pieData = (dash?.topServices || []).map((s) => ({
     fullName: s.name,
@@ -375,6 +391,116 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
           </Card>
         )}
       </div>
+
+      {/* ═══════ ★ v3.31: التحليلات الإدارية — عمق يتجاوز العدّادات التشغيلية ═══════ */}
+      {!ana ? (
+        <Skeleton className="h-56 rounded-3xl" />
+      ) : (
+        <Card className="ait-card overflow-hidden rounded-3xl shadow-sm">
+          <CardContent className="p-5 sm:p-6 space-y-5">
+            <h2 className="font-black flex items-center gap-2 text-base sm:text-lg">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-600 dark:text-violet-400">
+                <BarChart3 className="h-5 w-5" />
+              </span>
+              {t("ana.title")}
+            </h2>
+            <p className="text-xs leading-relaxed text-muted-foreground">{t("ana.sub")}</p>
+
+            {/* المؤشرات الأربعة */}
+            <div className="grid gap-2.5 grid-cols-2 lg:grid-cols-4">
+              {[
+                { label: t("ana.kpiFill"), value: `${ana.kpis.fillAvg}%`, cls: "text-sky-600 dark:text-sky-400", note: t("ana.kpiFillNote") },
+                { label: t("ana.kpiCancel"), value: `${ana.kpis.cancelRate30}%`, cls: "text-rose-600 dark:text-rose-400", note: t("ana.kpiCancelNote") },
+                { label: t("ana.kpiRating"), value: ana.kpis.avgRating ? ana.kpis.avgRating.toFixed(1) : "—", cls: "text-amber-600 dark:text-amber-400", note: t("ana.kpiRatingNote", { n: ana.kpis.ratingCount }) },
+                { label: t("ana.kpiNew"), value: String(ana.kpis.newClientsMonth), cls: "text-emerald-600 dark:text-emerald-400", note: t("ana.kpiNewNote") },
+              ].map((k) => (
+                <div key={k.label} className="rounded-2xl border bg-card p-3.5">
+                  <p className={"text-2xl font-black tabular-nums leading-tight break-all " + k.cls}>{k.value}</p>
+                  <p className="text-[11px] sm:text-xs font-bold text-muted-foreground leading-snug break-words">{k.label}</p>
+                  <p className="text-[10px] text-muted-foreground/70 leading-snug break-words">{k.note}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* امتلاء فتحات كل أخصائي — أشرطة تقدم CSS بلا اقتصاص لأي اسم */}
+            {ana.fillRate.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-black">{t("ana.fillPerSpec")}</h3>
+                <div className="space-y-1.5">
+                  {ana.fillRate.filter((f) => f.available > 0).map((f) => (
+                    <div key={f.id} className="flex items-center gap-2.5 rounded-xl border bg-card p-2.5">
+                      <span className="min-w-0 w-28 sm:w-36 text-xs font-bold truncate" title={f.name}>{f.name}</span>
+                      <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
+                        <div
+                          className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-400 transition-all"
+                          style={{ width: `${Math.min(100, Math.max(2, f.rate))}%` }}
+                        />
+                      </div>
+                      <span className="shrink-0 text-[11px] font-black tabular-nums text-sky-600 dark:text-sky-400">{f.rate}%</span>
+                      <span className="hidden sm:block shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                        {t("ana.bookedOf", { booked: f.booked, available: f.available })}
+                      </span>
+                    </div>
+                  ))}
+                  {ana.fillRate.filter((f) => f.available > 0).length === 0 && (
+                    <p className="rounded-xl bg-muted/50 p-3 text-center text-xs text-muted-foreground">{t("ana.noSchedule")}</p>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* الجدد مقابل العائدين شهرياً */}
+            {ana.monthly.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-black">{t("ana.newVsReturning")}</h3>
+                <div className="h-56 w-full" dir="ltr">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={ana.monthly.map((m) => ({ ...m, label: monthName(m.month) }))} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b844" />
+                      <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="#94a3b8" />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 11 }} stroke="#94a3b8" />
+                      <Tooltip contentStyle={{ borderRadius: 12, border: "1px solid #e2e8f0", fontSize: 12 }} />
+                      <Legend wrapperStyle={{ fontSize: 12 }} />
+                      <Bar dataKey="newClients" name={t("ana.newClients")} stackId="cl" fill="#10b981" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="returningClients" name={t("ana.returning")} stackId="cl" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+            )}
+
+            {/* أداء الأخصائيين — مكتملة/إلغاءات/إيراد صافٍ/تقييم */}
+            {ana.specialistPerf.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-black">{t("ana.perfTitle")}</h3>
+                <div className="space-y-1.5">
+                  {ana.specialistPerf.map((s) => (
+                    <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card p-3">
+                      <span className="min-w-0 flex-1 text-xs font-black break-words">{s.name}</span>
+                      <Badge variant="outline" className="gap-1 border-sky-500/25 bg-sky-500/10 text-[10px] font-bold text-sky-700 dark:text-sky-400">
+                        {t("dash.completed")} <span className="tabular-nums">{s.completed}</span>
+                      </Badge>
+                      <Badge variant="outline" className="gap-1 border-rose-500/25 bg-rose-500/10 text-[10px] font-bold text-rose-700 dark:text-rose-400">
+                        {t("dash.cancelled")} <span className="tabular-nums">{s.cancelled}</span>
+                      </Badge>
+                      <Badge variant="outline" className="gap-1 border-emerald-500/25 bg-emerald-500/10 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                        <span className="tabular-nums">{money(s.revenue)}</span>
+                      </Badge>
+                      {s.ratingCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400">
+                          <Star className="h-3 w-3 fill-amber-400 text-amber-400" />
+                          <span dir="ltr">{s.rating.toFixed(1)}</span>
+                          <span className="font-normal opacity-70">({s.ratingCount})</span>
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

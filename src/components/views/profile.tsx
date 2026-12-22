@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import BackButton from "@/components/back-button";
+import WeekHoursEditor from "@/components/week-hours-editor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { UserRound, KeyRound, Phone, BadgeCheck, EyeOff, ShieldCheck, Trash2, Droplet, Cake } from "lucide-react";
+import { UserRound, KeyRound, Phone, BadgeCheck, EyeOff, ShieldCheck, Trash2, Droplet, Cake, CalendarClock, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { getQuickHideConfig, saveQuickHideConfig } from "@/lib/quick-hide";
 import { ageFromBirth } from "@/lib/age";
@@ -93,6 +94,33 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
     setClBusy(false);
     if (r.ok) { setMe(j.user); toast.success(t("toast.profileSaved")); }
     else toast.error(j.error || t("common.error"));
+  };
+
+  /* ★ v3.31: إدارة ذاتية للتوفر — الأخصائي يحدّث أوقات استقباله من ملفه مباشرة
+     (نفس محرر الإدارة بالنقر — الحفظ يوثَّق ويصل الإدارة إشعاراً، والحجز يتبعه فوراً) */
+  const [wh, setWh] = useState<Record<string, string[]>>(me?.weeklyHours || {});
+  const [whBusy, setWhBusy] = useState(false);
+
+  useEffect(() => {
+    if (me?.role === "specialist") setWh(me.weeklyHours || {});
+  }, [me]);
+
+  const saveSchedule = async () => {
+    setWhBusy(true);
+    try {
+      const r = await fetch("/api/availability", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ weeklyHours: wh }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        setMe(j.user);
+        toast.success(t("prof.scheduleSaved"));
+      } else toast.error(j.error || t("common.error"));
+    } catch {
+      toast.error(t("err.conn"));
+    }
+    setWhBusy(false);
   };
 
   /* حفظ رمز الإخفاء السريع لهذا المستخدم على هذا الجهاز */
@@ -181,6 +209,44 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
               <Button onClick={saveInfo} disabled={busy} className="h-11 sm:w-32">{t("common.save")}</Button>
             </div>
           </div>
+
+          {/* ★ v3.31: أوقات استقبالي — إدارة ذاتية للتوفر للأخصائي (تُقفل من الإدارة عند الحاجة) */}
+          {me.role === "specialist" && (
+            <div className="space-y-3 border-t pt-4">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <Label className="flex items-center gap-2">
+                  <CalendarClock className="h-4 w-4 text-primary" />
+                  {t("prof.scheduleTitle")}
+                </Label>
+                <Badge variant={me.allowSelfSchedule !== false ? "default" : "secondary"} className="gap-1 text-[10px]">
+                  {me.allowSelfSchedule !== false ? (
+                    <>
+                      <BadgeCheck className="h-3 w-3" />
+                      {t("prof.selfManaged")}
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3 w-3" />
+                      {t("prof.adminManaged")}
+                    </>
+                  )}
+                </Badge>
+              </div>
+              <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t("prof.scheduleHint")}</p>
+              {me.allowSelfSchedule === false ? (
+                <p className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 text-center text-xs leading-relaxed text-amber-800 dark:text-amber-300">
+                  {t("prof.scheduleLocked")}
+                </p>
+              ) : (
+                <>
+                  <WeekHoursEditor value={wh} onChange={setWh} />
+                  <Button onClick={saveSchedule} disabled={whBusy} className="h-11 sm:w-40">
+                    {whBusy ? t("common.saving") : t("prof.scheduleSave")}
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
 
           {/* ★ v3.24.2: تاريخ ميلاد العميل وجنسه — ربط الملف الشخصي ببيانات المريض (اختياريان)، والسن تُحسب وتُحدَّث ذاتياً كل سنة */}
           {me.role === "client" && (

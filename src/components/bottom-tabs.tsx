@@ -96,7 +96,7 @@ export default function BottomTabs({ onMore }: { onMore: () => void }) {
                 className={cn(
                   "flex h-8 w-14 items-center justify-center rounded-full transition-all duration-200",
                   active
-                    ? "bg-gradient-to-br from-primary to-primary/75 text-primary-foreground shadow-md shadow-primary/35"
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
                     : "text-muted-foreground group-active:bg-muted"
                 )}
               >

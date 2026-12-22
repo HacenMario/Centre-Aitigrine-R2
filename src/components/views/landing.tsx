@@ -1,10 +1,8 @@
 "use client";
 /**
- * الرئيسية v6 — إعادة تصميم كلية «Prism Aurora»:
- * هيرو مقسوم (نص + مدار شعار عائم) → شريط ثقة متحرك → عدادات حية
- * → لمحة من داخل المركز → لماذا مركز آيت تقرين؟ → خدماتنا → خطوات زمنية
- * → فريق الأخصائيين → تكوينات → دعوة ختامية → تواصل وموقع
- * ★ المنطق والوظائف وجلب البيانات كما هي تماماً — التغيير عرضي فقط
+ * الرئيسية v4 — الترتيب:
+ * هيرو → عدادات حية → لمحة من داخل المركز → لماذا مركز آيت تقرين؟ → خدماتنا
+ * → كيف تبدأ → فريق الأخصائيين (تخصصات + تقييمات + خبرة) → تكوينات → دعوة → تواصل
  */
 import { useEffect, useState } from "react";
 import { useApp, type DayHours } from "@/lib/app-context";
@@ -62,26 +60,6 @@ const STEPS = [
   { icon: HeartHandshake, t: "landing.step3Title", d: "landing.step3Desc" },
 ];
 
-/** ترويسة قسم موحّدة — أيقونة بتدرّج + عنوان كبير + سطر تعريفي */
-function SectionHead({
-  icon: Icon, title, sub,
-}: {
-  icon: typeof Sparkles; title: string; sub?: string;
-}) {
-  return (
-    <div className="mx-auto flex max-w-xl flex-col items-center gap-3 text-center">
-      <span className="relative flex h-12 w-12 items-center justify-center rounded-2xl bg-[linear-gradient(115deg,var(--primary),color-mix(in_oklab,var(--primary)_50%,oklch(0.62_0.21_340))_55%,color-mix(in_oklab,var(--primary)_35%,oklch(0.74_0.12_222)))] text-primary-foreground shadow-lg shadow-primary/25">
-        <Icon className="h-6 w-6" />
-        <span className="absolute -inset-1.5 -z-10 rounded-[1.1rem] bg-primary/15 blur-md" aria-hidden="true" />
-      </span>
-      <div className="space-y-1.5">
-        <h2 className="text-2xl font-black sm:text-3xl">{title}</h2>
-        {sub && <p className="leading-relaxed text-muted-foreground">{sub}</p>}
-      </div>
-    </div>
-  );
-}
-
 export default function Landing({ navigate }: { navigate: Navigate }) {
   const { t, settings, lang } = useApp();
   const [services, setServices] = useState<Service[]>([]);
@@ -128,38 +106,28 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
     return `${cur?.start || s?.options?.dayStart || "09:00"} — ${cur?.end || s?.options?.dayEnd || "17:00"}`;
   };
 
-  /* شارات الثقة — تُستعمل في الشريط المتحرك أسفل الهيرو */
-  const trustBadges = [
-    { icon: BadgeCheck, label: t("landing.trust1") },
-    { icon: ShieldCheck, label: t("landing.trust2") },
-    { icon: Sparkles, label: t("landing.trust3") },
-    { icon: Stethoscope, label: t("landing.orthoBadge") },
-  ];
-
   return (
     <div className="space-y-12 pb-6 sm:space-y-16">
-      {/* ── الشريط الإعلاني الدوّار ── */}
+      {/* ── الشريط الإعلاني الدوّار (نمط طمأنينة) ── */}
       <AdBanner navigate={navigate} />
 
-      {/* ── الهيرو «Prism» — نص مركزي أنيق فوق شبكة نقطية وشفق دوّار ──
-          ★ v3.30.1: أُزيلت الشارات العائمة ومدار الشعار — بطاقة أنظف وأقصر بلا أي أثر وظيفي */}
-      <section className="ait-hero relative rounded-[2.25rem] px-5 pb-16 pt-10 sm:px-10 sm:pb-20 sm:pt-12">
-        <div className="relative mx-auto max-w-3xl space-y-6 text-center">
-          <span className="ait-chip inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-[13px] font-bold text-primary">
+      {/* ── الهيرو ── */}
+      <section className="ait-hero relative overflow-hidden rounded-[2rem] px-5 py-12 text-center sm:px-12 sm:py-16">
+        <div className="absolute -top-28 -end-28 h-72 w-72 rounded-full bg-primary/15 blur-3xl" aria-hidden="true" />
+        <div className="absolute -bottom-28 -start-28 h-72 w-72 rounded-full bg-accent/20 blur-3xl" aria-hidden="true" />
+        <div className="relative mx-auto max-w-2xl space-y-5">
+          <span className="inline-flex items-center gap-2 rounded-full border border-primary/25 bg-background/80 px-4 py-1.5 text-[13px] font-bold text-primary shadow-sm backdrop-blur">
             <Sparkles className="h-4 w-4" />
             {t("landing.heroBadge")}
           </span>
-          <h1 className="text-[1.7rem] font-black leading-[1.5] sm:text-4xl sm:leading-[1.45] lg:text-[2.75rem] lg:leading-[1.4]">
-            {t("landing.heroTitle").split(" ").slice(0, 2).join(" ")}{" "}
-            <span className="ait-gradient-text">
-              {t("landing.heroTitle").split(" ").slice(2).join(" ")}
-            </span>
+          <h1 className="text-[1.65rem] font-black leading-[1.5] text-foreground sm:text-4xl sm:leading-[1.45] lg:text-5xl lg:leading-[1.4]">
+            {t("landing.heroTitle")}
           </h1>
-          <p className="mx-auto max-w-xl text-[15px] leading-loose text-muted-foreground sm:text-lg">
+          <p className="text-[15px] leading-loose text-muted-foreground sm:text-lg">
             {heroSub || t("landing.heroSub")}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-            <Button size="lg" onClick={() => navigate("appointments")} className="h-12 rounded-full px-7 text-base shadow-lg shadow-primary/30">
+            <Button size="lg" onClick={() => navigate("appointments")} className="h-12 rounded-full px-7 text-base shadow-lg shadow-primary/25">
               {t("landing.ctaBook")}
               <Arrow className="h-5 w-5" />
             </Button>
@@ -167,52 +135,41 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
               {t("landing.ctaCourses")}
             </Button>
           </div>
-        </div>
-
-        {/* فاصل موجي أسفل الهيرو — انتقال ناعم نحو لون الصفحة */}
-        <svg className="ait-wave absolute bottom-0 start-0 -z-0" viewBox="0 0 1440 84" preserveAspectRatio="none" aria-hidden="true">
-          <path
-            fill="oklch(0.56 0.2 338 / 0.10)"
-            d="M0,44 C240,84 420,4 720,34 C1020,64 1200,14 1440,44 L1440,84 L0,84 Z"
-          />
-          <path
-            fill="var(--background)"
-            d="M0,64 C260,30 480,84 760,58 C1040,32 1240,74 1440,56 L1440,84 L0,84 Z"
-          />
-        </svg>
-      </section>
-
-      {/* ── شريط الثقة المتحرك — شارات تنساب دون توقف ── */}
-      <section className="ait-marquee -mt-2" aria-label={t("landing.heroBadge")}>
-        <div className="ait-marquee-track py-1.5">
-          {[0, 1].map((copy) => (
-            <div key={copy} className="flex items-center gap-2.75 sm:gap-2.5" aria-hidden={copy === 1}>
-              {trustBadges.map((b, i) => (
-                <span key={i} className="flex items-center gap-2.5 whitespace-nowrap text-[13px] font-bold text-muted-foreground">
-                  <b.icon className="h-4 w-4 shrink-0 text-primary" />
-                  {b.label}
-                  <Sparkles className="ms-7 h-3.5 w-3.5 shrink-0 text-primary/40" aria-hidden="true" />
-                </span>
-              ))}
-            </div>
-          ))}
+          {/* شارات الثقة */}
+          <div className="flex flex-wrap items-center justify-center gap-2 pt-3 text-xs font-bold text-muted-foreground sm:text-[13px]">
+            <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 shadow-sm">
+              <BadgeCheck className="h-4 w-4 text-primary" /> {t("landing.trust1")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 shadow-sm">
+              <ShieldCheck className="h-4 w-4 text-primary" /> {t("landing.trust2")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 shadow-sm">
+              <Sparkles className="h-4 w-4 text-primary" /> {t("landing.trust3")}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/80 px-3 py-1.5 shadow-sm">
+              <Stethoscope className="h-4 w-4 text-primary" /> {t("landing.orthoBadge")}
+            </span>
+          </div>
         </div>
       </section>
 
       {/* ── عدادات حية (تتحدث تلقائياً من قاعدة البيانات) ── */}
       <StatsBand />
 
-      {/* ── لمحة من داخل المركز ── */}
+      {/* ── لمحة من داخل المركز (قبل «لماذا مركز آيت تقرين؟») ── */}
       <MediaSlider />
 
       {/* ── لماذا مركز آيت تقرين؟ ── */}
-      <section className="space-y-8">
-        <SectionHead icon={Sparkles} title={t("landing.featuresTitle")} sub={t("landing.featuresSub")} />
+      <section className="space-y-6">
+        <div className="mx-auto max-w-xl space-y-1.5 text-center">
+          <h2 className="text-2xl font-black sm:text-3xl">{t("landing.featuresTitle")}</h2>
+          <p className="text-muted-foreground">{t("landing.featuresSub")}</p>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {FEATURES.map((f, i) => (
-            <Card key={i} className="ait-card group rounded-3xl">
-              <CardContent className="space-y-3.5 p-5 text-center sm:text-start">
-                <span className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 via-fuchsia-500/10 to-cyan-400/20 text-primary shadow-sm ring-1 ring-primary/15 transition-all duration-300 group-hover:scale-110 group-hover:shadow-md group-hover:shadow-primary/25 sm:mx-0">
+            <Card key={i} className="ait-card group rounded-3xl border shadow-sm">
+              <CardContent className="space-y-3 p-5 text-center sm:text-start">
+                <span className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/15 to-accent/20 text-primary shadow-sm transition-transform group-hover:scale-110 sm:mx-0">
                   <f.icon className="h-6.5 w-6.5" />
                 </span>
                 <h3 className="text-[15px] font-black leading-snug">{t(f.t)}</h3>
@@ -224,9 +181,12 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
       </section>
 
       {/* ── الخدمات ── */}
-      <section className="space-y-8">
+      <section className="space-y-6">
         <div className="flex items-end justify-between gap-3">
-          <SectionHead icon={Stethoscope} title={t("landing.ourServices")} sub={t("landing.ourServicesSub")} />
+          <div>
+            <h2 className="text-2xl font-black sm:text-3xl">{t("landing.ourServices")}</h2>
+            <p className="mt-1 text-muted-foreground">{t("landing.ourServicesSub")}</p>
+          </div>
           <Button variant="ghost" onClick={() => navigate("services")} className="shrink-0 gap-1.5 rounded-full">
             {t("landing.viewAll")}
             <Arrow className="h-4 w-4" />
@@ -245,19 +205,16 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
             {services.map((v, i) => (
               <Card
                 key={v._id}
-                className="ait-card group cursor-pointer rounded-3xl"
+                className="ait-card group cursor-pointer rounded-3xl border shadow-sm"
                 style={{ animationDelay: `${i * 60}ms` }}
                 onClick={() => navigate("services")}
               >
                 <CardContent className="flex items-start gap-4 p-5">
-                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary/12 via-fuchsia-500/10 to-cyan-400/15 text-2xl ring-1 ring-primary/12 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-2xl transition-transform group-hover:scale-110">
                     {v.icon || "✨"}
                   </span>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="flex items-center justify-between gap-2 text-base font-bold leading-snug">
-                      <span>{pickTri(v as unknown as Record<string, unknown>, "title", lang)}</span>
-                      <Arrow className="h-4 w-4 shrink-0 text-primary opacity-0 transition-all duration-300 group-hover:opacity-100" aria-hidden="true" />
-                    </h3>
+                  <div className="min-w-0 space-y-1">
+                    <h3 className="text-base font-bold leading-snug">{pickTri(v as unknown as Record<string, unknown>, "title", lang)}</h3>
                     <p className="text-sm leading-relaxed text-muted-foreground break-words whitespace-pre-line">
                       {pickTri(v as unknown as Record<string, unknown>, "description", lang)}
                     </p>
@@ -277,19 +234,19 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
         )}
       </section>
 
-      {/* ── كيف تبدأ — خط زمني متصل ── */}
-      <section className="space-y-8">
-        <SectionHead icon={CalendarCheck2} title={t("landing.stepsTitle")} sub={t("landing.stepsSub")} />
-        <div className="grid gap-4 sm:grid-cols-3 sm:gap-3">
+      {/* ── كيف تبدأ ── */}
+      <section className="space-y-6">
+        <div className="mx-auto max-w-xl space-y-1.5 text-center">
+          <h2 className="text-2xl font-black sm:text-3xl">{t("landing.stepsTitle")}</h2>
+          <p className="text-muted-foreground">{t("landing.stepsSub")}</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-3">
           {STEPS.map((st, i) => (
-            <div
-              key={i}
-              className={`relative space-y-3 overflow-visible rounded-3xl border bg-card p-5 pt-6 text-center shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-md ${i < STEPS.length - 1 ? "ait-step-line" : ""}`}
-            >
-              <span className="absolute z-10 -top-3.5 start-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-2xl bg-[linear-gradient(115deg,var(--primary),color-mix(in_oklab,var(--primary)_50%,oklch(0.62_0.21_340))_60%,color-mix(in_oklab,var(--primary)_35%,oklch(0.74_0.12_222)))] text-base font-black text-primary-foreground shadow-lg shadow-primary/30 rtl:translate-x-1/2">
+            <div key={i} className="relative space-y-3 overflow-hidden rounded-3xl border bg-card p-5 text-center shadow-sm">
+              <span className="absolute -top-3 -start-2 select-none text-[5.5rem] font-black leading-none text-primary/6" aria-hidden="true">
                 {i + 1}
               </span>
-              <span className="mx-auto mt-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary ring-1 ring-primary/20">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md shadow-primary/25">
                 <st.icon className="h-6 w-6" />
               </span>
               <h3 className="font-black">{t(st.t)}</h3>
@@ -301,9 +258,12 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
 
       {/* ── فريق الأخصائيين — التخصصات + التقييم + الخبرة ── */}
       {specialists.length > 0 && (
-        <section className="space-y-8">
+        <section className="space-y-6">
           <div className="flex items-end justify-between gap-3">
-            <SectionHead icon={Award} title={t("landing.teamTitle")} sub={t("landing.teamSub")} />
+            <div className="mx-auto max-w-xl space-y-1.5 text-center">
+              <h2 className="text-2xl font-black sm:text-3xl">{t("landing.teamTitle")}</h2>
+              <p className="text-muted-foreground">{t("landing.teamSub")}</p>
+            </div>
             <Button variant="ghost" onClick={() => navigate("specialists")} className="shrink-0 gap-1.5 rounded-full">
               {t("landing.viewAll")}
               <Arrow className="h-4 w-4" />
@@ -311,17 +271,15 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {specialists.slice(0, 6).map((sp) => (
-              <Card key={sp._id} className="ait-card overflow-hidden rounded-3xl">
+              <Card key={sp._id} className="ait-card overflow-hidden rounded-3xl shadow-sm">
                 <CardContent className="flex flex-col items-center gap-3 p-5 text-center">
-                  {/* صورة الفريق — حلقة تدرّج prism حول الصورة */}
-                  <span className="rounded-full bg-[conic-gradient(from_120deg,var(--primary),oklch(0.62_0.21_340),oklch(0.74_0.12_222),var(--primary))] p-[3px] shadow-md shadow-primary/20 transition-transform duration-300 group-hover:scale-[1.03]">
-                    <span className="flex h-27 w-27 items-center justify-center overflow-hidden rounded-full bg-background sm:h-31 sm:w-31">
-                      {sp.photoBase64 ? (
-                        <FullAvatar src={sp.photoBase64} alt={sp.name} className="h-26 w-26 sm:h-30 sm:w-30" imgClassName="p-1" />
-                      ) : (
-                        <UserRound className="h-14 w-14 text-primary" />
-                      )}
-                    </span>
+                  {/* v3.6: صورة أكبر لبطاقة الفريق — تُظهر الأخصائي بشكل مناسب مع تجاوب كامل */}
+                  <span className="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-primary/20 to-accent/20 text-primary ring-4 ring-primary/10 sm:h-32 sm:w-32">
+                    {sp.photoBase64 ? (
+                      <FullAvatar src={sp.photoBase64} alt={sp.name} className="h-28 w-28 sm:h-32 sm:w-32" imgClassName="p-1" />
+                    ) : (
+                      <UserRound className="h-14 w-14" />
+                    )}
                   </span>
                   <div className="space-y-1.5">
                     <h3 className="font-black">{sp.name}</h3>
@@ -355,7 +313,7 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
                     </div>
                     {specBio(sp) && <p className="text-xs leading-relaxed text-muted-foreground break-words whitespace-normal">{specBio(sp)}</p>}
                   </div>
-                  {/* ★ الحجز المباشر من البطاقة — يفتح نافذة الحجز والأخصائي محدد مسبقاً */}
+                  {/* ★ v3.13: الحجز المباشر من البطاقة — يفتح نافذة الحجز والأخصائي محدد مسبقاً */}
                   <Button variant="outline" size="sm" onClick={() => navigate("appointments", `spec:${sp._id}`)} className="mt-auto gap-1.5 rounded-full">
                     <CalendarCheck2 className="h-4 w-4" />
                     {t("landing.teamBook")}
@@ -368,9 +326,15 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
       )}
 
       {/* ── التكوينات ── */}
-      <section className="space-y-8">
+      <section className="space-y-6">
         <div className="flex items-end justify-between gap-3">
-          <SectionHead icon={GraduationCap} title={t("landing.ourCourses")} sub={t("landing.ourCoursesSub")} />
+          <div>
+            <h2 className="flex items-center gap-2 text-2xl font-black sm:text-3xl">
+              <GraduationCap className="h-7 w-7 text-primary" />
+              {t("landing.ourCourses")}
+            </h2>
+            <p className="mt-1 text-muted-foreground">{t("landing.ourCoursesSub")}</p>
+          </div>
           <Button variant="ghost" onClick={() => navigate("courses")} className="shrink-0 gap-1.5 rounded-full">
             {t("landing.viewAll")}
             <Arrow className="h-4 w-4" />
@@ -389,22 +353,14 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
             {courses.map((c) => (
               <Card
                 key={c._id}
-                className="ait-card group cursor-pointer overflow-hidden rounded-3xl"
+                className="ait-card group cursor-pointer overflow-hidden rounded-3xl shadow-sm"
                 onClick={() => navigate("courses")}
               >
-                <div className="relative h-36 overflow-hidden">
+                <div className="relative h-36">
                   {c.coverBase64 ? (
                     <FullImage src={c.coverBase64} alt={c.title} className="h-36 w-full" />
                   ) : (
-                    <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 via-fuchsia-500/10 to-cyan-400/15 text-4xl">🎓</span>
-                  )}
-                  {/* ستارة تدرّج سفلية + وسم الجلسات */}
-                  <span className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/45 to-transparent" aria-hidden="true" />
-                  {c.sessions?.length > 0 && (
-                    <span className="absolute bottom-2.5 start-3 inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-sm">
-                      <CalendarCheck2 className="h-3 w-3" />
-                      {c.sessions.length} {t("landing.sessions")}
-                    </span>
+                    <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-primary/15 to-accent/15 text-4xl">🎓</span>
                   )}
                 </div>
                 <CardContent className="space-y-1.5 p-5">
@@ -413,7 +369,12 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
                     {pickTri(c as unknown as Record<string, unknown>, "description", lang)}
                   </p>
                   <div className="flex items-center gap-3 pt-1 text-xs text-muted-foreground">
-                    {c.trainerName && <span className="font-semibold text-primary">{c.trainerName}</span>}
+                    {c.sessions?.length > 0 && (
+                      <span className="font-semibold text-primary">
+                        {c.sessions.length} {t("landing.sessions")}
+                      </span>
+                    )}
+                    {c.trainerName && <span>{c.trainerName}</span>}
                   </div>
                 </CardContent>
               </Card>
@@ -422,16 +383,13 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
         )}
       </section>
 
-      {/* ── دعوة للحجز — عمق Prism ── */}
-      <section className="ait-cta-band relative overflow-hidden rounded-[2.25rem] px-6 py-12 text-center sm:py-14">
+      {/* ── دعوة للحجز ── */}
+      <section className="ait-cta-band relative overflow-hidden rounded-[2rem] px-6 py-10 text-center text-primary-foreground sm:py-12">
         <div className="relative mx-auto max-w-xl space-y-4">
-          <span className="mx-auto flex h-13 w-13 items-center justify-center rounded-2xl bg-white/12 text-white ring-1 ring-white/25 backdrop-blur">
-            <CalendarCheck2 className="h-6.5 w-6.5" />
-          </span>
           <h2 className="text-xl font-black leading-relaxed sm:text-3xl">{t("landing.ctaBandTitle")}</h2>
           <p className="text-sm leading-loose opacity-90 sm:text-base">{t("landing.ctaBandSub")}</p>
           <Button size="lg" variant="secondary" onClick={() => navigate("appointments")}
-            className="ait-cta-btn h-12 rounded-full bg-background px-8 text-base text-foreground shadow-xl hover:bg-background/90">
+            className="h-12 rounded-full bg-background px-8 text-base text-foreground shadow-xl hover:bg-background/90">
             {t("landing.ctaBandBtn")}
             <Arrow className="h-5 w-5" />
           </Button>
@@ -443,26 +401,20 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
         <Card className="rounded-3xl">
           <CardContent className="space-y-4 p-6">
             <h3 className="flex items-center gap-2 text-lg font-black">
-              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-cyan-400/20 text-primary ring-1 ring-primary/15">
-                <Phone className="h-4.5 w-4.5" />
-              </span>
+              <Phone className="h-5 w-5 text-primary" />
               {t("landing.contactUs")}
             </h3>
             <div className="space-y-3 text-sm">
               {s?.phone && (
-                <a href={`tel:${s.phone}`} className="group flex items-center gap-3 transition-colors hover:text-primary">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform group-hover:scale-110">
-                    <Phone className="h-4 w-4" />
-                  </span>
-                  <span dir="ltr" className="font-semibold">{s.phone}</span>
+                <a href={`tel:${s.phone}`} className="flex items-center gap-3 transition-colors hover:text-primary">
+                  <Phone className="h-4 w-4 shrink-0 text-primary" />
+                  <span dir="ltr">{s.phone}</span>
                 </a>
               )}
               {s?.email && (
-                <a href={`mailto:${s.email}`} className="group flex items-center gap-3 transition-colors hover:text-primary">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform group-hover:scale-110">
-                    <Mail className="h-4 w-4" />
-                  </span>
-                  <span dir="ltr" className="break-all font-semibold">{s.email}</span>
+                <a href={`mailto:${s.email}`} className="flex items-center gap-3 transition-colors hover:text-primary">
+                  <Mail className="h-4 w-4 shrink-0 text-primary" />
+                  <span dir="ltr" className="break-all">{s.email}</span>
                 </a>
               )}
               {s?.address && (
@@ -473,19 +425,15 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
                   className="group flex items-start gap-3 text-muted-foreground transition-colors hover:text-primary"
                   title={t("landing.openMap")}
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform group-hover:scale-110">
-                    <MapPin className="h-4 w-4" />
-                  </span>
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary transition-transform group-hover:scale-110" />
                   <span className="leading-relaxed underline decoration-primary/30 underline-offset-4 group-hover:decoration-primary">{pickTri(s as unknown as Record<string, unknown>, "address", lang)}</span>
                 </a>
               )}
               {s?.options && (
                 <p className="flex items-start gap-3 text-muted-foreground">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Clock className="h-4 w-4" />
-                  </span>
+                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span>
-                    {/* ذكر اليوم الحالي قبل المواقيت — مثال: الإثنين 09:00 — 18:00 */}
+                    {/* v3.6: ذكر اليوم الحالي قبل المواقيت — مثال: الإثنين 09:00 — 18:00 */}
                     <span className="font-bold text-foreground">{dayNames[new Date().getDay()]}</span>
                     {hoursOf(new Date().getDay()) ? (
                       <>
@@ -495,7 +443,7 @@ export default function Landing({ navigate }: { navigate: Navigate }) {
                     ) : (
                       <span className="text-amber-600 dark:text-amber-400"> — {t("contact.closed")}</span>
                     )}
-                    <span className="mt-0.5 block text-[11px] leading-relaxed">{t("landing.hoursToday")}</span>
+                    <span className="block text-[11px] leading-relaxed mt-0.5">{t("landing.hoursToday")}</span>
                   </span>
                 </p>
               )}

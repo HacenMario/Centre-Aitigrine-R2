@@ -28,7 +28,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Pencil, Trash2, Power, Search, UsersRound, Phone, KeyRound, BellRing, X, Droplet, Lock, Percent, Wallet, Cake, UserRound } from "lucide-react";
+import { Plus, Pencil, Trash2, Power, Search, UsersRound, Phone, KeyRound, BellRing, X, Droplet, Lock, Percent, Wallet, Cake, UserRound, Building2 } from "lucide-react";
 import { toast } from "sonner";
 import { TriInput, TriTextarea, flattenTri, triFrom, triName, TRI3, pickTri } from "@/components/tri-input";
 import { FullAvatar } from "@/components/full-image";
@@ -61,6 +61,10 @@ type Account = {
   weeklyHours?: Record<string, string[]>; assignedSpecialistId?: string | null; active: boolean;
   /** ★ v3.19: زمرة الدم — للعملاء؛ تُضبط من الإدارة/المساعد هنا أو من الأخصائي المعالج في الملف الطلبي */
   bloodType?: string | null;
+  /** ★ v3.31: إدارة ذاتية للتوفر — false = أوقات الأخصائي تديرها الإدارة حصراً */
+  allowSelfSchedule?: boolean;
+  /** ★ v3.31: أخصائي من خارج المركز — شارة تظهر للإدارة فقط في القائمة وصفحة الأخصائيين */
+  isExternal?: boolean;
 };
 
 type SpecialtyRow = { _id: string; ar: string; fr: string; en: string; builtin: boolean };
@@ -68,7 +72,7 @@ type ServiceRow = { _id: string; title: string; titleFr?: string; titleEn?: stri
 
 const ROLE_BADGE: Record<string, string> = {
   admin: "bg-rose-500/12 text-rose-700 dark:text-rose-400 border-rose-500/25",
-  assistant: "bg-green-500/12 text-green-700 dark:text-green-400 border-green-500/25",
+  assistant: "bg-violet-500/12 text-violet-700 dark:text-violet-400 border-violet-500/25",
   specialist: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-400 border-emerald-500/25",
   trainer: "bg-amber-500/12 text-amber-700 dark:text-amber-400 border-amber-500/25",
   client: "bg-sky-500/12 text-sky-700 dark:text-sky-400 border-sky-500/25",
@@ -246,6 +250,13 @@ export default function Accounts({ navigate }: { navigate: Navigate }) {
                   </p>
                 </div>
                 <Badge variant="outline" className={ROLE_BADGE[a.role]}>{t(`roles.${a.role}`)}</Badge>
+                {/* ★ v3.31: شارة «أخصائي من خارج المركز» — للإدارة في قائمة الحسابات */}
+                {a.role === "specialist" && a.isExternal && (
+                  <Badge variant="outline" className="gap-1 bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25">
+                    <Building2 className="h-3 w-3" aria-hidden="true" />
+                    <span className="font-bold">{t("acc.externalBadge")}</span>
+                  </Badge>
+                )}
                 {/* ★ v3.19: شارة زمرة الدم للعملاء — dir=ltr للرمز العالمي */}
                 {a.role === "client" && a.bloodType && (
                   <Badge variant="outline" className="bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/25 gap-1">
@@ -260,7 +271,7 @@ export default function Accounts({ navigate }: { navigate: Navigate }) {
                 )}
                 {/* ★ v3.23: شارة نسبة الأخصائي — مرئية للإدارة في قائمة الحسابات */}
                 {a.role === "specialist" && a.payModel === "salary" ? (
-                  <Badge variant="outline" className="bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/25 gap-1">
+                  <Badge variant="outline" className="bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/25 gap-1">
                     <Wallet className="h-3 w-3" aria-hidden="true" />
                     <span className="font-bold">{t("pm.salaryBadge")}</span>
                   </Badge>
@@ -745,6 +756,26 @@ function AccountForm({
               <Label>{t("acc.weeklyHours")}</Label>
               <WeekHoursEditor value={value?.weeklyHours || {}} onChange={(v) => upd({ weeklyHours: v })} />
             </div>
+          )}
+          {/* ★ v3.31: إدارة ذاتية للتوفر — فتح/قفل تعديل الأوقات من ملف الأخصائي */}
+          {value?.role === "specialist" && (
+            <label className="flex items-center justify-between gap-3 rounded-xl border p-3">
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">{t("acc.selfSchedule")}</span>
+                <span className="block text-[11px] leading-relaxed text-muted-foreground">{t("acc.selfScheduleHint")}</span>
+              </span>
+              <Switch checked={value?.allowSelfSchedule !== false} onCheckedChange={(v) => upd({ allowSelfSchedule: v })} />
+            </label>
+          )}
+          {/* ★ v3.31: شارة «أخصائي من خارج المركز» — للإدارة فقط ولا تُنشر للزوار */}
+          {value?.role === "specialist" && (
+            <label className="flex items-center justify-between gap-3 rounded-xl border p-3">
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold">{t("acc.isExternal")}</span>
+                <span className="block text-[11px] leading-relaxed text-muted-foreground">{t("acc.isExternalHint")}</span>
+              </span>
+              <Switch checked={value?.isExternal === true} onCheckedChange={(v) => upd({ isExternal: v })} />
+            </label>
           )}
         </>
       )}

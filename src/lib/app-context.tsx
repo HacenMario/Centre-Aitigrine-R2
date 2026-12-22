@@ -60,6 +60,10 @@ export type Me = {
   /** ★ v3.24: نظام أجر الأخصائي — يظهر في صفحة الأرباح */
   payModel?: "commission" | "salary";
   salaryAmount?: number;
+  /** ★ v3.31: أخصائي من خارج المركز — شارة للإدارة فقط في صفحة الأخصائيين */
+  isExternal?: boolean;
+  /** ★ v3.31: إدارة ذاتية للتوفر — الأخصائي يعدّل أوقاته من ملفه إن لم تقفلها الإدارة */
+  allowSelfSchedule?: boolean;
   active?: boolean;
 } | null;
 

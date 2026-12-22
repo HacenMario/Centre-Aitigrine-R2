@@ -9,6 +9,7 @@ import { NextRequest } from "next/server";
 import { ok, handle, PUBLIC_EDGE_CACHE } from "@/lib/api-helpers";
 import { Rating, Service, Specialty, User } from "@/lib/models";
 import { mapToObj } from "@/lib/map";
+import { currentUser } from "@/lib/auth";
 
 type SpecRow = {
   _id: unknown;
@@ -26,6 +27,8 @@ type SpecRow = {
   serviceIds?: unknown[];
   photoBase64?: string;
   weeklyHours?: Map<string, string[]>;
+  /** ★ v3.31: شارة خارج المركز — تُقرأ للإدارة فقط ولا تدخل النسخة العامة */
+  isExternal?: boolean;
 };
 
 type ServiceRow = {
@@ -46,6 +49,10 @@ export async function GET(req: NextRequest) {
     if (specialty && ["psychological", "art_therapy"].includes(specialty)) {
       q.specialty = { $in: [specialty, "both"] };
     }
+    /* ★ v3.31: شارة «من خارج المركز» لحساب الإدارة حصراً — النسخة العامة خالية منها تماماً،
+       ولذلك يُعطَّل كاش الحافة للنسخة المتغيرة حسب المستخدم (نفس قاعدة مسارات التوكن) */
+    const viewer = await currentUser();
+    const adminView = viewer?.role === "admin";
     const rows = await User.find(q).sort({ createdAt: 1 }).lean<SpecRow[]>();
 
     /* التخصصات المفصّلة لكل الأخصائيين في استعلام واحد */
@@ -135,10 +142,12 @@ export async function GET(req: NextRequest) {
           photoBase64: u.photoBase64 || "",
           weeklyHours: mapToObj(u.weeklyHours) as Record<string, string[]>,
           rating,
+          /* ★ v3.31: الشارة تُرسل لحساب الإدارة فقط — للنسخة العامة غائبة كلياً */
+          ...(adminView ? { isExternal: u.isExternal === true } : {}),
         };
       }),
     });
-    res.headers.set("Cache-Control", PUBLIC_EDGE_CACHE);
+    res.headers.set("Cache-Control", adminView ? "no-store" : PUBLIC_EDGE_CACHE);
     return res;
   });
 }

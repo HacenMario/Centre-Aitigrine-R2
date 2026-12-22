@@ -1,6 +1,6 @@
 {
   "name": "ait-tegrine-center",
-  "version": "3.30.1",
+  "version": "3.31.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",
@@ -95,9 +95,5 @@
     "tw-animate-css": "^1.3.5",
     "typescript": "^5"
   },
-  "description": "مركز أيت تقرين — العناية النفسية والأرطوفونية والتكوين (PWA + MongoDB)",
-  "trustedDependencies": [
-    "es5-ext",
-    "unrs-resolver"
-  ]
+  "description": "مركز أيت تقرين — العناية النفسية والأرطوفونية والتكوين (PWA + MongoDB)"
 }

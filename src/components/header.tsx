@@ -85,7 +85,7 @@ export default function Header({ onMenu }: { onMenu?: () => void }) {
         {/* الحاسوب: فاصل + عنوان الصفحة الحالية — سياق مكانك مثل التطبيقات */}
         <div className="hidden min-w-0 items-center gap-2.5 lg:flex lg:flex-1 ps-1 sm:ps-2">
           <span className="h-6 w-px shrink-0 bg-border" aria-hidden="true" />
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/15 to-accent/25 text-primary ring-1 ring-primary/25">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20">
             <Icon className="h-4.5 w-4.5" />
           </span>
           <span className="truncate text-base font-black text-foreground">{title}</span>
@@ -98,7 +98,7 @@ export default function Header({ onMenu }: { onMenu?: () => void }) {
             size="sm"
             onClick={() => setHelpOpen(true)}
             title={t("important.title")}
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-fuchsia-600 to-rose-500 text-white font-black shadow-md shadow-fuchsia-600/25 hover:from-fuchsia-700 hover:to-rose-600 animate-ait-pulse px-3 h-9"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white font-black shadow-md shadow-amber-500/25 hover:from-amber-600 hover:to-orange-600 animate-ait-pulse px-3 h-9"
           >
             <TriangleAlert className="h-4 w-4" />
             <span className="hidden min-[480px]:inline">{t("important.badge")}</span>
@@ -109,7 +109,7 @@ export default function Header({ onMenu }: { onMenu?: () => void }) {
             onClick={() => setHelpOpen(true)}
             title={t("important.title")}
             aria-label={t("important.title")}
-            className="sm:hidden rounded-full bg-gradient-to-r from-fuchsia-600 to-rose-500 text-white shadow-md shadow-fuchsia-600/25 animate-ait-pulse h-9 w-9"
+            className="sm:hidden rounded-full bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow-md shadow-amber-500/25 animate-ait-pulse h-9 w-9"
           >
             <TriangleAlert className="h-4.5 w-4.5" />
           </Button>

@@ -41,12 +41,12 @@ import {
   CircleUserRound,
   Brain,
   KeyRound,
+  UserPlus,
+  HeartHandshake,
   LogIn,
   LogOut,
   UserRound,
   EyeOff,
-  ChevronLeft,
-  ChevronRight,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -92,13 +92,14 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   CircleUserRound,
   Brain,
   KeyRound,
+  UserPlus,
+  HeartHandshake,
 };
 const ICONS = NAV_ICONS;
 
 export default function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
-  const { t, me, logout, fontUp, fontDown, navigate, view, setHidden, dir } = useApp();
+  const { t, me, logout, fontUp, fontDown, navigate, view, setHidden } = useApp();
   const role: Role = (me?.role as Role) ?? "guest";
-  const Chevron = dir === "rtl" ? ChevronLeft : ChevronRight;
 
   /* إخفاء سريع: إن لم يُفعّل بعد — نافذة اختيار الرمز السري أولاً */
   const [pinOpen, setPinOpen] = useState(false);
@@ -174,50 +175,19 @@ export default function SidebarNav({ onNavigate }: { onNavigate?: () => void }) 
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl ps-3.5 pe-3 py-2.5 text-[0.93rem] font-semibold",
-        "transition-all duration-300 active:scale-[0.985]",
+        "flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-[0.93rem] font-semibold",
+        "transition-colors hover:bg-primary/10 hover:text-primary active:bg-primary/15",
         active
-          ? "bg-gradient-to-r from-primary/16 via-primary/9 to-transparent text-primary shadow-sm shadow-primary/15"
+          ? "bg-primary/12 text-primary shadow-sm shadow-primary/10"
           : danger
             ? "text-destructive/90 hover:bg-destructive/10 hover:text-destructive"
             : subtle
               ? "text-foreground/70 hover:bg-muted hover:text-foreground"
-              : "text-foreground/85 hover:bg-primary/8 hover:text-primary",
+              : "text-foreground/85"
       )}
     >
-      {/* مؤشر نشط على الحافة — شريط تدرّج رأسِي أنيق */}
-      <span
-        aria-hidden="true"
-        className={cn(
-          "absolute inset-y-1.5 start-0 w-1 rounded-full bg-gradient-to-b from-primary via-primary/80 to-fuchsia-500/80 transition-all duration-300",
-          active ? "scale-y-100 opacity-100" : "scale-y-0 opacity-0",
-        )}
-      />
-      {/* قرص الأيقونة — يتوهّج عند النشط */}
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-all duration-300",
-          active
-            ? "bg-gradient-to-br from-primary to-primary/75 text-primary-foreground shadow-md shadow-primary/30"
-            : danger
-              ? "bg-destructive/10 text-destructive"
-              : subtle
-                ? "bg-muted/70 text-current"
-                : "bg-muted/70 text-current group-hover:bg-primary/12 group-hover:text-primary",
-        )}
-      >
-        <Icon className="h-[1.1rem] w-[1.1rem]" />
-      </span>
-      <span className="min-w-0 flex-1 truncate text-start">{label}</span>
-      {/* سهم دخول خفيف يظهر عند النشط/التحويم — حسب اتجاه اللغة */}
-      <Chevron
-        aria-hidden="true"
-        className={cn(
-          "h-4 w-4 shrink-0 opacity-0 transition-all duration-300 rtl:translate-x-1 ltr:-translate-x-1",
-          !active && "group-hover:translate-x-0 group-hover:opacity-60",
-          active && "translate-x-0 opacity-90",
-        )}
-      />
+      <Icon className="h-5 w-5 shrink-0 opacity-90" />
+      <span className="whitespace-nowrap">{label}</span>
     </button>
   );
 

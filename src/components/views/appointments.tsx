@@ -355,7 +355,7 @@ export default function Appointments({ navigate }: { navigate: Navigate }) {
                           <span className="truncate">{t("appt.specialist")}: {a.specialistName || "—"}</span>
                         </span>
                         {!!pickTri(a as unknown as Record<string, unknown>, "serviceTitle", lang) && (
-                          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                          <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-violet-500/20 bg-violet-500/10 px-2 py-0.5 text-[11px] font-bold text-violet-700 dark:text-violet-400">
                             <Tag className="h-3 w-3 shrink-0" aria-hidden="true" />
                             <span className="truncate">{t("appt.service")}: {pickTri(a as unknown as Record<string, unknown>, "serviceTitle", lang)}</span>
                           </span>

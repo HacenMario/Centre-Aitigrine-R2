@@ -1,0 +1,167 @@
+"use client";
+/**
+ * نافذة الترشح للأخصائيين الخارجيين (★ v3.31 — بوابة تسجيل الأخصائيين)
+ * تُفتح من صفحة الأخصائيين للزوار والعملاء:
+ * الاسم والهاتف والبريد الاختياري + نوع الخدمة + سنوات الخبرة + اللقب + اللغات
+ * + الشهادات والخبرة (للإدارة حصراً) + نبذة — يصل الطلب للإدارة إشعاراً فورياً
+ * الاعتماد ينشئ حساب «أخصائي من خارج المركز» — الشارة نفسها للإدارة فقط
+ */
+import { useState } from "react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useApp } from "@/lib/app-context";
+import { UserPlus, ShieldCheck, Send } from "lucide-react";
+import { toast } from "sonner";
+
+const SPECIALTIES = ["psychological", "art_therapy", "both"] as const;
+
+export default function SpecialistApplyDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+}) {
+  const { t } = useApp();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [specialty, setSpecialty] = useState<string>("psychological");
+  const [years, setYears] = useState("0");
+  const [title, setTitle] = useState("");
+  const [langs, setLangs] = useState<string[]>(["ar"]);
+  const [credentials, setCredentials] = useState("");
+  const [bio, setBio] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const toggleLang = (l: string) => {
+    const next = langs.includes(l) ? langs.filter((x) => x !== l) : [...langs, l];
+    setLangs(next.length ? next : ["ar"]);
+  };
+
+  const submit = async () => {
+    if (name.trim().length < 2 || phone.trim().length < 9 || credentials.trim().length < 10) {
+      toast.error(t("apl.errRequired"));
+      return;
+    }
+    setBusy(true);
+    try {
+      const r = await fetch("/api/specialist-applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name, phone, email, specialty,
+          yearsExperience: Number(years) || 0,
+          title, langs, credentials, bio,
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        toast.success(t("apl.success"), { duration: 9000 });
+        /* تصفير النموذج بعد الإرسال */
+        setName(""); setPhone(""); setEmail(""); setSpecialty("psychological");
+        setYears("0"); setTitle(""); setLangs(["ar"]); setCredentials(""); setBio("");
+        onOpenChange(false);
+      } else {
+        toast.error(j.error || t("common.error"), { duration: 9000 });
+      }
+    } catch {
+      toast.error(t("err.conn"));
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto rounded-3xl sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2 text-start">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <UserPlus className="h-5 w-5" />
+            </span>
+            {t("apl.title")}
+          </DialogTitle>
+          <DialogDescription className="text-start">{t("apl.sub")}</DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label>{t("common.name")} *</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} className="h-11" />
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>{t("common.phone")} *</Label>
+              <Input type="tel" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value)} maxLength={20} className="h-11 text-start" />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("apl.email")}</Label>
+              <Input type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} maxLength={120} className="h-11 text-start" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>{t("acc.specialty")}</Label>
+              <Select value={specialty} onValueChange={setSpecialty}>
+                <SelectTrigger className="h-11" aria-label={t("acc.specialty")}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {SPECIALTIES.map((s) => (
+                    <SelectItem key={s} value={s}>{t(`specialty.${s}`)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("acc.years")}</Label>
+              <Input type="number" min={0} max={70} value={years} onChange={(e) => setYears(e.target.value)} className="h-11 tabular-nums" />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("acc.title")}</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} className="h-11" />
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("acc.langs")}</Label>
+            <div className="flex flex-wrap gap-4 pt-1">
+              {[
+                { k: "ar", label: "العربية" },
+                { k: "fr", label: "Français" },
+                { k: "en", label: "English" },
+              ].map((l) => (
+                <label key={l.k} className="flex items-center gap-2 text-sm cursor-pointer">
+                  <Checkbox checked={langs.includes(l.k)} onCheckedChange={() => toggleLang(l.k)} />
+                  {l.label}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("apl.credentials")} *</Label>
+            <Textarea value={credentials} onChange={(e) => setCredentials(e.target.value)} rows={3} maxLength={1200} placeholder={t("apl.credentialsPh")} />
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
+              {t("apl.credentialsNote")}
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Label>{t("acc.bio")}</Label>
+            <Textarea value={bio} onChange={(e) => setBio(e.target.value)} rows={2} maxLength={600} />
+          </div>
+          <Button onClick={submit} disabled={busy} className="h-12 w-full rounded-xl text-base gap-2">
+            <Send className="h-4.5 w-4.5" />
+            {busy ? t("common.saving") : t("apl.submit")}
+          </Button>
+          <p className="text-center text-[11px] leading-relaxed text-muted-foreground">{t("apl.note")}</p>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -393,7 +393,7 @@ export default function Hr({ navigate }: { navigate: Navigate }) {
         <Plane className="h-3 w-3" /> {t("hr.st.leave")}: {s.leave + s.paidLeave}
       </span>
       {/* ★ v3.24.1: شارة الدفعات المقدمة — كانت الشارات غياب/إجازة فقط */}
-      <span className="flex items-center gap-1 rounded-full bg-green-500/10 px-2 py-0.5 text-green-700 dark:text-green-400">
+      <span className="flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-violet-700 dark:text-violet-400">
         <HandCoins className="h-3 w-3" /> {t("hr.acomptes")}: {money(s.acomptes)}
       </span>
       <span className="flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-400">

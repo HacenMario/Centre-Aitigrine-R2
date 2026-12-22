@@ -10,12 +10,14 @@ import { FullAvatar } from "@/components/full-image";
 import BackButton from "@/components/back-button";
 import { CardsSkeleton } from "@/components/brand-skeleton";
 import RatingsDialog, { StarsRow } from "@/components/ratings-dialog";
+import SpecialistProfileDialog from "@/components/specialist-profile-dialog";
+import SpecialistApplyDialog from "@/components/specialist-apply-dialog";
 import Pagination from "@/components/pagination";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Stethoscope, Languages, UserRound, CalendarClock, Info, Star, Award,
+  Stethoscope, Languages, UserRound, CalendarClock, Info, Star, Award, Building2, UserPlus,
 } from "lucide-react";
 import { SmartSearch, Chip } from "@/components/smart-search";
 
@@ -35,6 +37,11 @@ type Spec = {
   specialties: SpecSpecialty[];
   photoBase64: string;
   rating?: { avg: number; count: number };
+  /* ★ v3.31: الخدمات بأ أسعارها + أوقات الاستقبال — لعيّنة الملف الكامل في البطاقة */
+  services: { _id: string; title: string; titleFr: string; titleEn: string; icon: string; price: number; durationMin: number }[];
+  weeklyHours: Record<string, string[]>;
+  /** ★ v3.31: شارة «من خارج المركز» — تصل لحساب الإدارة فقط ولا تُنشر للزوار */
+  isExternal?: boolean;
 };
 
 const LANG_LABEL: Record<string, string> = {
@@ -52,6 +59,10 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
   const [query, setQuery] = useState(""); /* ★ v3.26: البحث الذكي */
   const [specF, setSpecF] = useState("all"); /* ★ v3.26: تصفية التخصص */
   const [ratingFor, setRatingFor] = useState<Spec | null>(null);
+  /* ★ v3.31: الملف الكامل + نافذة الترشح + شارة الخارج للإدارة */
+  const [profileFor, setProfileFor] = useState<Spec | null>(null);
+  const [applyOpen, setApplyOpen] = useState(false);
+  const isAdmin = me?.role === "admin";
   /* ترقيم الصفحات الاحترافي */
   const [page, setPage] = useState(1);
 
@@ -155,7 +166,16 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
                   )}
                 </span>
                 <div className="min-w-0 flex-1 space-y-1.5">
-                  <h2 className="text-lg font-black leading-snug sm:text-xl">{sp.name}</h2>
+                  <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-start">
+                    <h2 className="text-lg font-black leading-snug sm:text-xl">{sp.name}</h2>
+                    {/* ★ v3.31: شارة «من خارج المركز» — تظهر لحساب الإدارة فقط */}
+                    {isAdmin && sp.isExternal && (
+                      <Badge variant="outline" className="gap-1 border-violet-500/30 bg-violet-500/10 text-[10px] font-bold text-violet-700 dark:text-violet-400">
+                        <Building2 className="h-3 w-3" />
+                        {t("acc.externalBadge")}
+                      </Badge>
+                    )}
+                  </div>
                   {specTitle(sp) && <p className="text-[13px] font-semibold text-primary">{specTitle(sp)}</p>}
                   <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
                     {(sp.rating?.count || 0) > 0 ? (
@@ -198,6 +218,16 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
                     {(sp.langs || []).map((l) => LANG_LABEL[l] || l).join(" · ")}
                   </span>
                 </div>
+                {/* ★ v3.31: الملف الكامل المعزز — خدماته وأسعاره وأوقاته وتقييماته في نافذة واحدة */}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full rounded-xl font-bold text-primary"
+                  onClick={() => setProfileFor(sp)}
+                >
+                  <UserRound className="h-4 w-4" />
+                  {t("spec.viewProfile")}
+                </Button>
                 <div className="grid grid-cols-2 gap-2 pt-1">
                   <Button
                     variant="outline"
@@ -226,6 +256,25 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
         </>
       )}
 
+      {/* ★ v3.31: بطاقة الترشح — بوابة تسجيل الأخصائيين الخارجيين (للزوار والعملاء) */}
+      {(!me || me.role === "client") && (
+        <Card className="rounded-3xl border-dashed border-primary/30 bg-primary/[0.03]">
+          <CardContent className="flex flex-col items-center gap-3 p-6 text-center sm:flex-row sm:text-start">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <UserPlus className="h-6 w-6" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-black">{t("spec.applyTitle")}</p>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">{t("spec.applySub")}</p>
+            </div>
+            <Button onClick={() => setApplyOpen(true)} className="shrink-0 gap-2 rounded-xl shadow-md shadow-primary/20">
+              <UserPlus className="h-4 w-4" />
+              {t("spec.applyCta")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {ratingFor && (
         <RatingsDialog
           specialistId={ratingFor._id}
@@ -234,6 +283,24 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
           onOpenChange={(v) => !v && setRatingFor(null)}
         />
       )}
+
+      {/* ★ v3.31: نافذة الملف الكامل + نافذة الترشح */}
+      {profileFor && (
+        <SpecialistProfileDialog
+          spec={profileFor}
+          open={!!profileFor}
+          onOpenChange={(v) => !v && setProfileFor(null)}
+          onBook={(spc) => {
+            setProfileFor(null);
+            navigate?.("appointments", `spec:${spc._id}`);
+          }}
+          onAllRatings={(spc) => {
+            setProfileFor(null);
+            setRatingFor(spc);
+          }}
+        />
+      )}
+      <SpecialistApplyDialog open={applyOpen} onOpenChange={setApplyOpen} />
     </div>
   );
 }

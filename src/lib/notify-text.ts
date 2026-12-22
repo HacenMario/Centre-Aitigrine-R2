@@ -822,3 +822,67 @@ export function ebookPaidText(opts: { bookTitle: string }): PentaNotification {
     },
   };
 }
+
+/* ─────────── ★ v3.31: إدارة ذاتية للتوفر — الأخصائي حدّث أوقات استقباله ───────────
+ * إشعار للإدارة: يوقظ انتباهها على تغيّر جدول الحجز دون أي خطوة إضافية منها */
+export function availabilitySelfUpdateText(opts: { specialistName: string; daysCount: number }): PentaNotification {
+  const { specialistName, daysCount } = opts;
+  return {
+    titles: {
+      ar: "تحديث أوقات الاستقبال",
+      fr: "Mise à jour des horaires de consultation",
+      en: "Consultation hours updated",
+      tr: "Danışma saatleri güncellendi",
+      es: "Horarios de consulta actualizados",
+    },
+    bodies: {
+      ar: `الأخصائي «${specialistName}» حدّث أوقات استقباله بنفسه من ملفه الشخصي (${daysCount} يوم في الأسبوع) — الجدول الجديد صار هو المتاح للحجز فوراً.`,
+      fr: `Le spécialiste « ${specialistName} » a mis à jour ses horaires de consultation depuis son profil (${daysCount} jour(s) par semaine) — le nouvel horaire est immédiatement réservable.`,
+      en: `Specialist "${specialistName}" updated their consultation hours from their profile (${daysCount} day(s) per week) — the new schedule is bookable immediately.`,
+      tr: `«${specialistName}» adlı uzman, profilinden danışma saatlerini güncelledi (haftada ${daysCount} gün) — yeni program hemen rezerve edilebilir.`,
+      es: `El especialista «${specialistName}» actualizó sus horarios de consulta desde su perfil (${daysCount} día(s) por semana) — el nuevo horario ya es reservable.`,
+    },
+  };
+}
+
+/* ─────────── ★ v3.31: بوابة الترشح — وصل طلب أخصائي جديد ─────────── */
+export function applicationReceivedText(opts: { name: string; specialtyLabel: string }): PentaNotification {
+  const { name, specialtyLabel } = opts;
+  return {
+    titles: {
+      ar: "طلب ترشح أخصائي جديد",
+      fr: "Nouvelle candidature de spécialiste",
+      en: "New specialist application",
+      tr: "Yeni uzman başvurusu",
+      es: "Nueva solicitud de especialista",
+    },
+    bodies: {
+      ar: `«${name}» قدّم طلب ترشح للعمل كأخصائي (${specialtyLabel}) من بوابة التسجيل — راجع الطلب من صفحة «طلبات الأخصائيين» لاعتماده أو رفضه.`,
+      fr: `« ${name} » a soumis une candidature pour travailler comme spécialiste (${specialtyLabel}) via le portail d'inscription — examinez-la depuis la page « Candidatures » pour l'approuver ou la refuser.`,
+      en: `"${name}" submitted an application to work as a specialist (${specialtyLabel}) via the registration portal — review it from the "Applications" page to approve or reject it.`,
+      tr: `«${name}», kayıt portalından uzman olarak çalışmak için başvurdu (${specialtyLabel}) — onaylamak veya reddetmek için «Başvurular» sayfasından inceleyin.`,
+      es: `«${name}» presentó una solicitud para trabajar como especialista (${specialtyLabel}) desde el portal de registro — revísela en la página «Solicitudes» para aprobarla o rechazarla.`,
+    },
+  };
+}
+
+/* ─────────── ★ v3.31: بوابة الترشح — اعتماد الطلب (للحساب الجديد) ─────────── */
+export function applicationApprovedText(opts: { centerName: string }): PentaNotification {
+  const { centerName } = opts;
+  return {
+    titles: {
+      ar: "مرحباً بك في فريق المركز",
+      fr: "Bienvenue dans l'équipe du centre",
+      en: "Welcome to the center team",
+      tr: "Merkez ekibine hoş geldiniz",
+      es: "Bienvenido al equipo del centro",
+    },
+    bodies: {
+      ar: `تم اعتماد طلب ترشحك — حسابك كأخصائي في ${centerName} جاهز الآن. سجّل الدخول بكلمة المرور المؤقتة التي شاركتك بها الإدارة، وأكمل ملفك المهني وأوقات استقبالك من «ملفي الشخصي».`,
+      fr: `Votre candidature a été approuvée — votre compte de spécialiste au sein de ${centerName} est prêt. Connectez-vous avec le mot de passe temporaire partagé par l'administration, puis complétez votre profil professionnel et vos horaires depuis « Mon profil ».`,
+      en: `Your application was approved — your specialist account at ${centerName} is ready. Sign in with the temporary password shared by the administration, then complete your professional profile and consultation hours from "My profile".`,
+      tr: `Başvurunuz onaylandı — ${centerName} içindeki uzman hesabınız hazır. Yönetimin paylaştığı geçici şifreyle giriş yapın, ardından «Profilim» bölümünden mesleki profilinizi ve danışma saatlerinizi tamamlayın.`,
+      es: `Su solicitud fue aprobada — su cuenta de especialista en ${centerName} está lista. Inicie sesión con la contraseña temporal compartida por la administración y complete su perfil profesional y sus horarios desde «Mi perfil».`,
+    },
+  };
+}

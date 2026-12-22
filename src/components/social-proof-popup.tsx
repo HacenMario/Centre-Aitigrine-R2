@@ -121,7 +121,7 @@ export default function SocialProofPopup() {
     item.kind === "appointment"
       ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400"
       : item.kind === "course"
-        ? "bg-green-100 text-green-700 dark:bg-green-500/15 dark:text-green-400"
+        ? "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-400"
         : "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-400";
   const label = item.labels?.[lang] || item.labels?.ar || "";
   const action =

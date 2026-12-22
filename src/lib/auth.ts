@@ -49,6 +49,10 @@ export type SafeUser = {
   /** ★ v3.24: نظام أجر الأخصائي + الراتب الشهري الثابت (نظام الموارد البشرية) */
   payModel: "commission" | "salary";
   salaryAmount: number;
+  /** ★ v3.31: أخصائي من خارج المركز — شارة تظهر للإدارة فقط */
+  isExternal: boolean;
+  /** ★ v3.31: إدارة ذاتية للتوفر — false = الأوقات تديرها الإدارة من الحسابات */
+  allowSelfSchedule: boolean;
   active: boolean;
 };
 
@@ -102,6 +106,9 @@ export function toSafeUser(u: UserDoc): SafeUser {
     gender: ((u as { gender?: string | null }).gender ?? null) as "male" | "female" | null,
     payModel: ((u as { payModel?: string }).payModel === "salary" ? "salary" : "commission") as "commission" | "salary",
     salaryAmount: Math.max(0, Math.round(Number((u as { salaryAmount?: number }).salaryAmount) || 0)),
+    /* ★ v3.31: شارة «من خارج المركز» + صلاحية التعديل الذاتي لأوقات الاستقبال */
+    isExternal: (u as { isExternal?: boolean }).isExternal === true,
+    allowSelfSchedule: (u as { allowSelfSchedule?: boolean }).allowSelfSchedule !== false,
     active: u.active ?? true,
   };
 }

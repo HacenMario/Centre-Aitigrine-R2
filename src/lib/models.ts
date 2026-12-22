@@ -47,6 +47,13 @@ const UserSchema = new Schema(
     payModel: { type: String, enum: ["commission", "salary"], default: "commission" },
     /** ★ v3.24: الراتب الشهري الثابت (دج) لنظام الراتب — يظهر في نظام الموارد البشرية */
     salaryAmount: { type: Number, default: 0, min: 0 },
+    /** ★ v3.31: أخصائي من خارج المركز — انضم عبر بوابة الترشح واعتمدته الإدارة؛
+     *  شارة «من خارج المركز» تظهر لحساب الإدارة فقط ولا تُنشر للزوار أبداً */
+    isExternal: { type: Boolean, default: false },
+    /** ★ v3.31: إدارة ذاتية للتوفر — الأخصائي يعدّل أوقات استقباله من ملفه الشخصي
+     *  (كل حفظ يوثَّق في سجل التدقيق ويصل الإدارة إشعاراً)؛ قفل الإدارة يحوّله للعرض فقط
+     *  وتعود إدارة الأوقات كاملة لحسابات الإدارة كما كانت */
+    allowSelfSchedule: { type: Boolean, default: true },
     /** التخصصات المرتبطة بالأخصائي — مراجع مجموعة التخصصات */
     specialties: [{ type: Schema.Types.ObjectId, ref: "Specialty" }],
     /** ★ v3.12: الخدمات التي يجيدها الأخصائي — عند الحجز يختار العميل من بينها فقط
@@ -715,6 +722,11 @@ const RatingSchema = new Schema(
     appointmentId: { type: Schema.Types.ObjectId, ref: "Appointment", default: null },
     stars: { type: Number, required: true, min: 1, max: 5 },
     comment: { type: String, default: "", maxlength: 600 },
+    /* ★ v3.31: رد المركز على التقييم (إدارة السمعة) — صياغة مهنية باسم المركز
+     * تظهر للجميع تحت التعليق؛ تُكتب وتُحرَّر من حساب الإدارة */
+    reply: { type: String, default: "", maxlength: 600 },
+    replyAt: { type: Date, default: null },
+    replyBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
   },
   { timestamps: true }
 );
@@ -991,4 +1003,52 @@ export type HrPaymentDoc = InferSchemaType<typeof HrPaymentSchema> & { _id: mong
 export const HrPayment: Model<HrPaymentDoc> =
   (mongoose.models.HrPayment as Model<HrPaymentDoc>) ||
   mongoose.model<HrPaymentDoc>("HrPayment", HrPaymentSchema);
+
+/* ─────────────── بوابة ترشح الأخصائيين الخارجيين (★ v3.31) ───────────────
+ * الزائر/العميل يقدّم ترشحه من صفحة الأخصائيين ← يصل الإدارة إشعاراً فورياً
+ * مراجعة الإدارة: اعتماد ← إنشاء حساب أخصائي «من خارج المركز» بكلمة مرور مؤقتة
+ * تُعرض مرة واحدة لنسخها ومشاركتها خارج المنصة (لا بريد في النظام) — أو رفض بملاحظة داخلية
+ */
+const SpecialistApplicationSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 80 },
+    phone: { type: String, required: true, trim: true, maxlength: 20 },
+    email: { type: String, default: "", trim: true, maxlength: 120 },
+    /** نوع الخدمة الإكلينيكي — نفس تعداد الأخصائيين (نفسي / أرطوفوني / كلاهما) */
+    specialty: {
+      type: String,
+      enum: ["psychological", "art_therapy", "both"],
+      default: "psychological",
+    },
+    /** اللقب المهني المقترح (عربي) */
+    title: { type: String, default: "", trim: true, maxlength: 120 },
+    bio: { type: String, default: "", trim: true, maxlength: 600 },
+    yearsExperience: { type: Number, default: 0, min: 0, max: 70 },
+    /** لغات العمل المقترحة — العربية دائماً ضمنها */
+    langs: { type: [String], default: ["ar"] },
+    /** الشهادات والخبرة — نص حر يعرض على الإدارة فقط ولا يُنشر */
+    credentials: { type: String, default: "", trim: true, maxlength: 1200 },
+    /** pending = بانتظار المراجعة | approved = معتمد وحُدِث حسابه | rejected = مرفوض */
+    status: {
+      type: String,
+      enum: ["pending", "approved", "rejected"],
+      default: "pending",
+      index: true,
+    },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    reviewedByName: { type: String, default: "" },
+    reviewedAt: { type: Date, default: null },
+    /** ملاحظة الإدارة الداخلية (سبب الرفض مثلاً) — لا تُنشر للمرشّح */
+    adminNote: { type: String, default: "", trim: true, maxlength: 400 },
+    /** الحساب المُنشأ عند الاعتماد — يصلح شارة «من خارج المركز» تلقائياً */
+    createdUserId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  },
+  { timestamps: true, collection: "specialist_applications" }
+);
+SpecialistApplicationSchema.index({ phone: 1, status: 1 });
+export type SpecialistApplicationDoc =
+  InferSchemaType<typeof SpecialistApplicationSchema> & { _id: mongoose.Types.ObjectId };
+export const SpecialistApplication: Model<SpecialistApplicationDoc> =
+  (mongoose.models.SpecialistApplication as Model<SpecialistApplicationDoc>) ||
+  mongoose.model<SpecialistApplicationDoc>("SpecialistApplication", SpecialistApplicationSchema);
 

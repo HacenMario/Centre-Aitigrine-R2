@@ -28,17 +28,10 @@ export default function NavDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side={dir === "rtl" ? "right" : "left"}
-        className="w-[min(21rem,90vw)] sm:w-[22rem] lg:w-[23rem] p-0 gap-0 overflow-hidden"
+        className="w-[min(21rem,90vw)] sm:w-[22rem] lg:w-[23rem] p-0 gap-0"
       >
-        {/* خط هوية علوي — يوحّد الدرج مع شريط التطبيق والشريط السفلي */}
-        <span aria-hidden="true" className="ait-brand-line absolute inset-x-0 top-0 z-10" />
-        <SheetHeader className="relative border-b p-4 pe-14">
-          {/* توهّج هوية خافت خلف الشعار */}
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(120deg,oklch(0.455_0.104_157/0.10),transparent_55%,oklch(0.56_0.2_338/0.08))]"
-          />
-          <SheetTitle className="relative text-start">
+        <SheetHeader className="border-b p-4 pe-14">
+          <SheetTitle className="text-start">
             {/* الشعار مع الاسم الكامل — مثل شريط التطبيق تماماً */}
             <Logo />
           </SheetTitle>
@@ -48,13 +41,9 @@ export default function NavDrawer({
           <SidebarNav onNavigate={() => onOpenChange(false)} />
         </div>
         {/* توقيع النسخة — لمسة تطبيق احترافية ★ v3.22.1 */}
-        <div className="relative shrink-0 border-t px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 text-center">
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,oklch(0.455_0.104_157/0.06),transparent)]"
-          />
-          <p className="relative truncate text-[10.5px] font-semibold text-muted-foreground/70">
-            {t("app.name")} · v3.30.1
+        <div className="shrink-0 border-t px-4 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 text-center">
+          <p className="truncate text-[10.5px] font-semibold text-muted-foreground/70">
+            {t("app.name")} · v3.22.3
           </p>
         </div>
       </SheetContent>

@@ -17,6 +17,8 @@ export type ViewKey =
   | "ads"
   | "accounts"
   | "patients"
+  | "applications"
+  | "reputation"
   | "settings"
   | "dashboard"
   | "documents"
@@ -74,6 +76,9 @@ export const NAV_ITEMS: NavItem[] = [
   /* المرضى: الأخصائي يرى مرضاه — والمكوّن يرى المعيَّنين له إن عيَّنته الإدارة (★ v3.11) */
   { key: "patients", label: "nav.patients", icon: "ClipboardPlus", roles: ["admin", "assistant", "specialist", "trainer"] },
   { key: "accounts", label: "nav.accounts", icon: "UsersRound", roles: ["admin", "assistant"] },
+  /* ★ v3.31: بوابة ترشح الأخصائيين الخارجيين + إدارة السمعة — للإدارة فقط */
+  { key: "applications", label: "nav.applications", icon: "UserPlus", roles: ["admin"], divider: true },
+  { key: "reputation", label: "nav.reputation", icon: "HeartHandshake", roles: ["admin"] },
   /* ★ v3.23: الأجور والمستحقات + التقارير المالية — حساب الإدارة فقط */
   { key: "payroll", label: "nav.payroll", icon: "Wallet", roles: ["admin"] },
   /* ★ v3.24: الموارد البشرية — رواتب كل العمال والحضور والإجازات والacompte (الإدارة فقط)

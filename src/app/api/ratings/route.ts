@@ -18,9 +18,51 @@ export async function GET(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const specialistId = String(searchParams.get("specialistId") || "");
     const viewerId = String(searchParams.get("viewerId") || "");
-    if (!specialistId) return fail(400, "حدد الأخصائي");
+    const viewer = await currentUser();
 
-    const [agg, items, viewer] = await Promise.all([
+    /* ★ v3.31: قائمة إدارة السمعة — كل التقييمات بأسماء الأخصائيين والعملاء (الإدارة فقط)
+       تُغذي صفحة «إدارة السمعة»: الردود، المتدني (≤2 نجمة)، بانتظار الرد */
+    if (!specialistId) {
+      if (!viewer || viewer.role !== "admin") return fail(400, "حدد الأخصائي");
+      const rows = await Rating.find({})
+        .sort({ createdAt: -1 })
+        .limit(150)
+        .lean<{
+          _id: unknown;
+          specialistId: unknown;
+          clientId: unknown;
+          stars: number;
+          comment: string;
+          reply?: string;
+          replyAt?: Date | null;
+          createdAt: Date;
+        }[]>();
+      const ids = new Set<string>();
+      rows.forEach((r) => {
+        ids.add(String(r.specialistId));
+        ids.add(String(r.clientId));
+      });
+      const users = await User.find({ _id: { $in: [...ids] } })
+        .select("name role")
+        .lean<{ _id: unknown; name: string; role: string }[]>();
+      const nameMap = new Map(users.map((u) => [String(u._id), u.name]));
+      return ok({
+        all: true,
+        items: rows.map((r) => ({
+          _id: String(r._id),
+          specialistId: String(r.specialistId),
+          specialistName: nameMap.get(String(r.specialistId)) || "—",
+          clientName: nameMap.get(String(r.clientId)) || "—",
+          stars: r.stars,
+          comment: r.comment || "",
+          reply: r.reply || "",
+          replyAt: r.replyAt || null,
+          createdAt: r.createdAt,
+        })),
+      });
+    }
+
+    const [agg, items, viewer2] = await Promise.all([
       /* ⚠️ aggregate لا يحوّل النص تلقائياً إلى ObjectId — التحويل يدوي إلزامي */
       Rating.aggregate([
         { $match: { specialistId: new mongoose.Types.ObjectId(specialistId) } },
@@ -40,8 +82,16 @@ export async function GET(req: NextRequest) {
       Rating.find({ specialistId })
         .sort({ createdAt: -1 })
         .limit(30)
-        .lean<{ _id: unknown; clientId: unknown; stars: number; comment: string; createdAt: Date }[]>(),
-      viewerId ? currentUser() : Promise.resolve(null),
+        .lean<{
+          _id: unknown;
+          clientId: unknown;
+          stars: number;
+          comment: string;
+          reply?: string;
+          replyAt?: Date | null;
+          createdAt: Date;
+        }[]>(),
+      Promise.resolve(viewer),
     ]);
 
     const clients = await User.find({ _id: { $in: items.map((r) => r.clientId) } })
@@ -50,17 +100,17 @@ export async function GET(req: NextRequest) {
     const nameMap = new Map(clients.map((c) => [String(c._id), c.name]));
 
     const a = agg[0];
-    const myRating = viewer
-      ? await Rating.findOne({ specialistId, clientId: viewer._id })
+    const myRating = viewer2
+      ? await Rating.findOne({ specialistId, clientId: viewer2._id })
           .sort({ createdAt: -1 })
           .lean<{ stars: number; comment: string } | null>()
       : null;
 
     /* هل يستطيع الزائر التقييم؟ عميل له جلسة مكتملة مع هذا الأخصائي */
     let canRate = false;
-    if (viewer && viewer.role === "client") {
+    if (viewer2 && viewer2.role === "client") {
       const done = await Appointment.countDocuments({
-        clientId: viewer._id,
+        clientId: viewer2._id,
         specialistId,
         status: "completed",
       });
@@ -83,6 +133,9 @@ export async function GET(req: NextRequest) {
         _id: String(r._id),
         stars: r.stars,
         comment: r.comment || "",
+        /* ★ v3.31: رد المركز — يظهر للجميع تحت التعليق */
+        reply: r.reply || "",
+        replyAt: r.replyAt || null,
         clientName: nameMap.get(String(r.clientId)) || "—",
         createdAt: r.createdAt,
       })),

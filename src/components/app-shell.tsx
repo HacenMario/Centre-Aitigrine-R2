@@ -55,13 +55,16 @@ import Payroll from "@/components/views/payroll";
 import Reports from "@/components/views/reports";
 import Hr from "@/components/views/hr"; /* ★ v3.24 */
 import SpeechAnalyzer from "@/components/views/speech"; /* ★ v3.24 */
+import Applications from "@/components/views/applications"; /* ★ v3.31 بوابة الترشح */
+import Reputation from "@/components/views/reputation"; /* ★ v3.31 إدارة السمعة */
 import Testimonials from "@/components/views/testimonials";
 import BrandSkeleton from "@/components/brand-skeleton";
 
 const STAFF_ONLY: ViewKey[] = ["accounts", "patients", "record", "orders"];
 /* ★ v3.23: لوحة القيادة + إعدادات المركز + الأجور + التقارير + الوثائق — للإدارة فقط
-   (حُجبت لوحة القيادة والإعدادات عن حساب المساعد — طلب المستخدم) */
-const ADMIN_ONLY: ViewKey[] = ["documents", "dashboard", "settings", "payroll", "hr", "reports"];
+   (حُجبت لوحة القيادة والإعدادات عن حساب المساعد — طلب المستخدم)
+   ★ v3.31: بوابة ترشح الأخصائيين + إدارة السمعة — للإدارة فقط */
+const ADMIN_ONLY: ViewKey[] = ["documents", "dashboard", "settings", "payroll", "hr", "reports", "applications", "reputation"];
 
 function Shell() {
   const { t, me, hidden, ready, view, viewId, navigate } = useApp();
@@ -137,10 +140,9 @@ function Shell() {
         <Header onMenu={() => setNavOpen(true)} />
         <div className="h-14 shrink-0" aria-hidden="true" />
 
-        {/* المحتوى — التمرير على body — ★ v3.30.1: إطار أنيق موحّد يحيط بمحتوى كل صفحة */}
-        <main id="ait-main" className="flex-1 min-w-0 w-full px-3 pt-3 sm:px-5 sm:pt-4 lg:px-6">
-          <div className="ait-page-frame mx-auto max-w-6xl">
-            <div className="ait-view" key={view + (viewId || "")}>
+        {/* المحتوى — التمرير على body */}
+        <main id="ait-main" className="flex-1 min-w-0 w-full px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+          <div className="ait-view mx-auto max-w-6xl" key={view + (viewId || "")}>
             {view === "home" && <Landing navigate={navigate} />}
             {view === "login" && <Login onDone={() => navigate("home")} />}
             {view === "appointments" && <Appointments navigate={navigate} />}
@@ -156,6 +158,9 @@ function Shell() {
             {/* v3.8.0: شهادات وقصص النجاح */}
             {view === "testimonials" && <Testimonials navigate={navigate} />}
             {view === "accounts" && <Accounts navigate={navigate} />}
+            {/* ★ v3.31: بوابة ترشح الأخصائيين الخارجيين + إدارة السمعة — للإدارة */}
+            {view === "applications" && <Applications navigate={navigate} />}
+            {view === "reputation" && <Reputation navigate={navigate} />}
             {view === "dashboard" && <Dashboard navigate={navigate} />}
             {view === "patients" && <Patients navigate={navigate} />}
             {view === "documents" && <Documents navigate={navigate} />}
@@ -174,7 +179,6 @@ function Shell() {
             {view === "about" && <InfoPage page="about" navigate={navigate} />}
             {view === "privacy" && <InfoPage page="privacy" navigate={navigate} />}
             {view === "terms" && <InfoPage page="terms" navigate={navigate} />}
-            </div>
           </div>
         </main>
 
