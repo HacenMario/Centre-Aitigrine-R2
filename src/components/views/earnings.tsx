@@ -160,7 +160,7 @@ export default function Earnings({ navigate }: { navigate: Navigate }) {
                   <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                     <c.icon className="h-5 w-5" />
                   </span>
-                  <p className={"text-xl sm:text-2xl font-black tabular-nums break-all " + (c.cls || "")}>{c.value}</p>
+                  <p className={"text-xl sm:text-2xl font-black tabular-nums break-words " + (c.cls || "")}>{c.value}</p>
                   <p className="text-xs sm:text-[13px] text-muted-foreground font-semibold leading-snug break-words">{c.label}</p>
                 </CardContent>
               </Card>
@@ -240,7 +240,7 @@ export default function Earnings({ navigate }: { navigate: Navigate }) {
                     <PiggyBank className="h-5 w-5 shrink-0" />
                     {t("earn.grandTotal", { n: data.totals.sessions })}
                   </span>
-                  <span className="text-lg sm:text-xl font-black tabular-nums break-all">{money(data.totals.dues)}</span>
+                  <span className="text-lg sm:text-xl font-black tabular-nums break-words">{money(data.totals.dues)}</span>
                 </div>
               )}
               <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">

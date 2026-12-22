@@ -211,7 +211,8 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                       <r.icon className="h-4.5 w-4.5" />
                     </span>
                     <div className="min-w-0">
-                      <p className={"text-sm sm:text-base font-black tabular-nums leading-tight break-all " + (r.cls || "")}>{r.value}</p>
+                      {/* ★ v3.32: break-words بدل break-all — الأرقام والنص تلتف سليمة بلا أحرف عمودية */}
+                      <p className={"text-sm sm:text-base font-black tabular-nums leading-tight break-words " + (r.cls || "")}>{r.value}</p>
                       <p className="text-[11px] sm:text-xs text-muted-foreground font-semibold leading-snug break-words">{r.label}</p>
                     </div>
                   </div>
@@ -223,7 +224,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                   <Banknote className="h-5 w-5 shrink-0" />
                   {t("dash.grandTotal")}
                 </span>
-                <span className="text-lg sm:text-xl font-black tabular-nums break-all">{money(dash?.grandTotal || 0)}</span>
+                <span className="text-lg sm:text-xl font-black tabular-nums break-words">{money(dash?.grandTotal || 0)}</span>
               </div>
             </>
           )}
@@ -242,7 +243,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                 <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   <c.icon className="h-5 w-5" />
                 </span>
-                <p className={"text-2xl font-black tabular-nums break-all " + (c.cls || "")}>{c.value}</p>
+                <p className={"text-2xl font-black tabular-nums break-words " + (c.cls || "")}>{c.value}</p>
                 <p className="text-xs sm:text-[13px] text-muted-foreground font-semibold leading-snug break-words">{c.label}</p>
               </CardContent>
             </Card>
@@ -415,7 +416,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                 { label: t("ana.kpiNew"), value: String(ana.kpis.newClientsMonth), cls: "text-emerald-600 dark:text-emerald-400", note: t("ana.kpiNewNote") },
               ].map((k) => (
                 <div key={k.label} className="rounded-2xl border bg-card p-3.5">
-                  <p className={"text-2xl font-black tabular-nums leading-tight break-all " + k.cls}>{k.value}</p>
+                  <p className={"text-2xl font-black tabular-nums leading-tight break-words " + k.cls}>{k.value}</p>
                   <p className="text-[11px] sm:text-xs font-bold text-muted-foreground leading-snug break-words">{k.label}</p>
                   <p className="text-[10px] text-muted-foreground/70 leading-snug break-words">{k.note}</p>
                 </div>
@@ -428,8 +429,9 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                 <h3 className="text-sm font-black">{t("ana.fillPerSpec")}</h3>
                 <div className="space-y-1.5">
                   {ana.fillRate.filter((f) => f.available > 0).map((f) => (
-                    <div key={f.id} className="flex items-center gap-2.5 rounded-xl border bg-card p-2.5">
-                      <span className="min-w-0 w-28 sm:w-36 text-xs font-bold truncate" title={f.name}>{f.name}</span>
+                    /* ★ v3.32: صف مرن يلتف — الاسم كاملاً بلا اقتصاص ولا أحرف عمودية */
+                    <div key={f.id} className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 rounded-xl border bg-card p-2.5">
+                      <span className="min-w-0 basis-full break-words text-xs font-bold sm:basis-auto sm:w-36 sm:shrink-0" title={f.name}>{f.name}</span>
                       <div className="h-2.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
                         <div
                           className="h-full rounded-full bg-gradient-to-r from-sky-500 to-sky-400 transition-all"
@@ -437,7 +439,7 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                         />
                       </div>
                       <span className="shrink-0 text-[11px] font-black tabular-nums text-sky-600 dark:text-sky-400">{f.rate}%</span>
-                      <span className="hidden sm:block shrink-0 text-[10px] text-muted-foreground tabular-nums">
+                      <span className="min-w-0 basis-full break-words text-[10px] text-muted-foreground tabular-nums sm:basis-auto sm:shrink-0">
                         {t("ana.bookedOf", { booked: f.booked, available: f.available })}
                       </span>
                     </div>
@@ -475,15 +477,16 @@ export default function Dashboard({ navigate }: { navigate: Navigate }) {
                 <h3 className="text-sm font-black">{t("ana.perfTitle")}</h3>
                 <div className="space-y-1.5">
                   {ana.specialistPerf.map((s) => (
+                    /* ★ v3.32: صف يلتف بأمان — الاسم كاملاً بلا اقتصاص، والشارات تلتف بدل القص */
                     <div key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border bg-card p-3">
-                      <span className="min-w-0 flex-1 text-xs font-black break-words">{s.name}</span>
-                      <Badge variant="outline" className="gap-1 border-sky-500/25 bg-sky-500/10 text-[10px] font-bold text-sky-700 dark:text-sky-400">
+                      <span className="min-w-0 basis-full break-words text-xs font-black sm:basis-auto sm:flex-1">{s.name}</span>
+                      <Badge variant="outline" className="h-auto gap-1 whitespace-normal border-sky-500/25 bg-sky-500/10 py-1 leading-snug text-[10px] font-bold text-sky-700 dark:text-sky-400">
                         {t("dash.completed")} <span className="tabular-nums">{s.completed}</span>
                       </Badge>
-                      <Badge variant="outline" className="gap-1 border-rose-500/25 bg-rose-500/10 text-[10px] font-bold text-rose-700 dark:text-rose-400">
+                      <Badge variant="outline" className="h-auto gap-1 whitespace-normal border-rose-500/25 bg-rose-500/10 py-1 leading-snug text-[10px] font-bold text-rose-700 dark:text-rose-400">
                         {t("dash.cancelled")} <span className="tabular-nums">{s.cancelled}</span>
                       </Badge>
-                      <Badge variant="outline" className="gap-1 border-emerald-500/25 bg-emerald-500/10 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                      <Badge variant="outline" className="h-auto gap-1 whitespace-normal border-emerald-500/25 bg-emerald-500/10 py-1 leading-snug text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
                         <span className="tabular-nums">{money(s.revenue)}</span>
                       </Badge>
                       {s.ratingCount > 0 && (

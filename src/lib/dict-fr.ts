@@ -1048,7 +1048,7 @@ export const fr: Record<string, string> = {
   "eb.pdfRemove": "Retirer",
   "eb.pdfUploading": "Téléversement…",
   "eb.pdfUploaded": "PDF téléversé et intégré au lecteur interactif",
-  "eb.pdfHint": "Le livre se lit dans le site avec de vraies pages qui se tournent — le PDF conserve la mise en page d'origine (images et tableaux)",
+  "eb.pdfHint": "Le livre se lit dans le site avec de vraies pages qui se tournent — le PDF conserve la mise en page d'origine (images et tableaux), quelle que soit sa taille, sans limite",
   "eb.direction": "Sens de tournage des pages",
   "eb.dirRtl": "De droite à gauche (arabe)",
   "eb.dirLtr": "De gauche à droite (français/anglais)",
@@ -1579,5 +1579,19 @@ export const fr: Record<string, string> = {
   "ana.newClients": "Nouveaux",
   "ana.returning": "Fidèles",
   "ana.perfTitle": "Performance des spécialistes (6 mois)",
+
+  /* ═══ ★ v3.32 : Synthèse du cas — spécialiste traitant, administration et assistant uniquement ═══ */
+  "csm.title": "Synthèse du cas",
+  "csm.private": "Confidentiel — réservé au spécialiste traitant, à l'administration et à l'assistant",
+  "csm.statusLabel": "Statut du dossier",
+  "csm.statusNone": "Pas encore défini",
+  "csm.following": "Suivi en cours",
+  "csm.improved": "Amélioration notable",
+  "csm.stable": "Stable",
+  "csm.closed": "Clôturé — fin du suivi",
+  "csm.summaryLabel": "Texte de la synthèse clinique",
+  "csm.summaryHint": "Résumé ciblé : état général, réponse aux séances, évolution marquante et recommandation actuelle…",
+  "csm.summaryNote": "Une synthèse professionnelle qui condense symptômes, diagnostic, plan thérapeutique et notes des séances — jamais visible par le client.",
+  "csm.lastUpdate": "Dernière mise à jour : {when} — par {by}",
 
 };

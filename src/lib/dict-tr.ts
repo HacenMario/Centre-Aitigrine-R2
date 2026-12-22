@@ -1048,7 +1048,7 @@ export const tr: Record<string, string> = {
   "eb.pdfRemove": "Kaldır",
   "eb.pdfUploading": "Yükleniyor…",
   "eb.pdfUploaded": "PDF yüklendi ve etkileşimli okuyucuya eklendi",
-  "eb.pdfHint": "Kitap, sayfaların gerçekten çevrildiği deneyimle sitede okunur — PDF, görsel ve tablolarla özgün düzenini korur",
+  "eb.pdfHint": "Kitap, sayfaların gerçekten çevrildiği deneyimle sitede okunur — PDF, görsel ve tablolarla özgün düzenini korur; her boyutta, sınır yok",
   "eb.direction": "Sayfa çevirme yönü",
   "eb.dirRtl": "Sağdan sola (Arapça)",
   "eb.dirLtr": "Soldan sağa (Fransızca/İngilizce)",
@@ -1579,5 +1579,19 @@ export const tr: Record<string, string> = {
   "ana.newClients": "Yeni",
   "ana.returning": "Geri gelenler",
   "ana.perfTitle": "Uzman performansı (6 ay)",
+
+  /* ═══ ★ v3.32: Olgu Özeti — yalnızca tedavi eden uzman, yönetim ve asistan ═══ */
+  "csm.title": "Olgu Özeti",
+  "csm.private": "Gizli — yalnızca tedavi eden uzman, yönetim ve asistan görür",
+  "csm.statusLabel": "Dosya durumu",
+  "csm.statusNone": "Henüz belirlenmedi",
+  "csm.following": "Takip altında",
+  "csm.improved": "Belirgin iyileşme",
+  "csm.stable": "İstikrarlı",
+  "csm.closed": "Kapatıldı — takip sona erdi",
+  "csm.summaryLabel": "Klinik özet metni",
+  "csm.summaryHint": "Odaklı özet: genel durum, seanslara yanıt, kayda değer gelişim ve güncel öneri…",
+  "csm.summaryNote": "Belirtileri, tanıyı, tedavi planını ve seans notlarını özetleyen profesyonel derleme — asla danışana görünmez.",
+  "csm.lastUpdate": "Son güncelleme: {when} — {by}",
 
 };

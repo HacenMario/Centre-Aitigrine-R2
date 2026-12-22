@@ -119,7 +119,7 @@ export async function POST() {
 
     const up = bucket.openUploadStream(filename, {
       contentType: "application/zip",
-      metadata: { createdBy: String(me._id), createdAt: now.toISOString(), app: "aitigrine", version: "3.31.0", format: "full-lossless" },
+      metadata: { createdBy: String(me._id), createdAt: now.toISOString(), app: "aitigrine", version: "3.32.0", format: "full-lossless" },
     });
     const finished = new Promise<void>((resolve, reject) => {
       up.on("finish", () => resolve());
@@ -180,7 +180,7 @@ export async function POST() {
         {
           format: "aitigrine-full-backup-2",
           center: "Centre Aitigrine",
-          version: "3.31.0",
+          version: "3.32.0",
           createdAt: now.toISOString(),
           database: db.databaseName,
           collections: manifestCollections.sort((a, b) => a.name.localeCompare(b.name)),

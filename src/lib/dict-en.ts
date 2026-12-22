@@ -1048,7 +1048,7 @@ export const en: Record<string, string> = {
   "eb.pdfRemove": "Remove",
   "eb.pdfUploading": "Uploading…",
   "eb.pdfUploaded": "PDF uploaded and embedded in the interactive reader",
-  "eb.pdfHint": "The book is read inside the site with real page flipping — uploading a PDF keeps the original layout with images and tables",
+  "eb.pdfHint": "The book is read inside the site with real page flipping — uploading a PDF keeps the original layout with images and tables, any size, no limit",
   "eb.direction": "Page-flip direction",
   "eb.dirRtl": "Right to left (Arabic)",
   "eb.dirLtr": "Left to right (French/English)",
@@ -1579,5 +1579,19 @@ export const en: Record<string, string> = {
   "ana.newClients": "New",
   "ana.returning": "Returning",
   "ana.perfTitle": "Specialist performance (6 months)",
+
+  /* ═══ ★ v3.32: Case Summary — treating specialist, administration and assistant only ═══ */
+  "csm.title": "Case Summary",
+  "csm.private": "Confidential — visible only to the treating specialist, administration and assistant",
+  "csm.statusLabel": "Case status",
+  "csm.statusNone": "Not set yet",
+  "csm.following": "Under follow-up",
+  "csm.improved": "Marked improvement",
+  "csm.stable": "Stable",
+  "csm.closed": "Closed — follow-up ended",
+  "csm.summaryLabel": "Clinical summary text",
+  "csm.summaryHint": "Focused synthesis: overall presentation, session response, key progress and current recommendation…",
+  "csm.summaryNote": "A professional synopsis condensing symptoms, diagnosis, treatment plan and session notes — never visible to the client.",
+  "csm.lastUpdate": "Last updated: {when} — by {by}",
 
 };

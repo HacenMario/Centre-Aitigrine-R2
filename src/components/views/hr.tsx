@@ -577,7 +577,7 @@ export default function Hr({ navigate }: { navigate: Navigate }) {
                     ].map((c) => (
                       <div key={c.l} className="rounded-xl border bg-card/60 p-2.5 text-center">
                         <p className="text-[10.5px] leading-tight text-muted-foreground">{c.l}</p>
-                        <p className={cn("text-sm sm:text-base font-black tabular-nums break-all", c.cls)}>{c.v}</p>
+                        <p className={cn("text-sm sm:text-base font-black tabular-nums break-words", c.cls)}>{c.v}</p>
                       </div>
                     ))}
                   </div>

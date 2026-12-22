@@ -158,7 +158,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                   <span className={"flex h-10 w-10 items-center justify-center rounded-2xl " + c.ring}>
                     <c.icon className="h-5 w-5" />
                   </span>
-                  <p className={"text-xl sm:text-2xl font-black tabular-nums break-all " + c.cls}>{c.value}</p>
+                  <p className={"text-xl sm:text-2xl font-black tabular-nums break-words " + c.cls}>{c.value}</p>
                   <p className="text-xs sm:text-[13px] text-muted-foreground font-semibold leading-snug break-words">{c.label}</p>
                 </CardContent>
               </Card>
@@ -184,7 +184,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                     </span>
                     <span className="flex items-center gap-2">
                       <Badge variant="secondary" className="rounded-full text-[11px]">{d.sessionsCount}</Badge>
-                      <span className="text-sm font-black tabular-nums break-all">{money(d.sessionsPaid)}</span>
+                      <span className="text-sm font-black tabular-nums break-words">{money(d.sessionsPaid)}</span>
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card p-3.5">
@@ -194,7 +194,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                     </span>
                     <span className="flex items-center gap-2">
                       <Badge variant="secondary" className="rounded-full text-[11px]">{d.ebooksCount}</Badge>
-                      <span className="text-sm font-black tabular-nums break-all">{money(d.ebooks)}</span>
+                      <span className="text-sm font-black tabular-nums break-words">{money(d.ebooks)}</span>
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/25 bg-primary/5 p-3.5">
@@ -202,7 +202,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                       <TrendingUp className="h-4 w-4 text-primary shrink-0" />
                       {t("rep.revenueTotal")}
                     </span>
-                    <span className="text-base font-black tabular-nums text-primary break-all">{money(d.revenue)}</span>
+                    <span className="text-base font-black tabular-nums text-primary break-words">{money(d.revenue)}</span>
                   </div>
                   {/* التكوينات — متوقع خارج الصافي */}
                   <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.06] p-3.5">
@@ -214,7 +214,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                       <Badge variant="outline" className="rounded-full border-amber-500/30 text-[11px] text-amber-700 dark:text-amber-400">
                         {t("rep.coursesSeats", { n: d.coursesSeats })}
                       </Badge>
-                      <span className="text-sm font-black tabular-nums text-amber-700 dark:text-amber-400 break-all">
+                      <span className="text-sm font-black tabular-nums text-amber-700 dark:text-amber-400 break-words">
                         {money(d.coursesExpected)}
                       </span>
                     </span>
@@ -243,7 +243,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                       <Badge variant="secondary" className="rounded-full text-[11px]">
                         {t("pay.sessionsDone", { n: d.salariesBreakdown.specialistsSessions })}
                       </Badge>
-                      <span className="text-sm font-black tabular-nums break-all">
+                      <span className="text-sm font-black tabular-nums break-words">
                         {money(d.salariesBreakdown.specialistsDues)}
                       </span>
                     </span>
@@ -253,7 +253,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                       <Banknote className="h-4 w-4 text-violet-500 shrink-0" />
                       {t("rep.assistantNet")}
                     </span>
-                    <span className="text-sm font-black tabular-nums break-all">
+                    <span className="text-sm font-black tabular-nums break-words">
                       {money(d.salariesBreakdown.assistantNet)}
                     </span>
                   </div>
@@ -262,7 +262,7 @@ export default function Reports({ navigate }: { navigate: Navigate }) {
                       <Wallet className="h-4 w-4 shrink-0" />
                       {t("rep.salariesTotal")}
                     </span>
-                    <span className="text-base font-black tabular-nums text-rose-700 dark:text-rose-400 break-all">
+                    <span className="text-base font-black tabular-nums text-rose-700 dark:text-rose-400 break-words">
                       {money(d.salariesBreakdown.total)}
                     </span>
                   </div>

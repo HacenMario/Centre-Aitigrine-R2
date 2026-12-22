@@ -6,6 +6,8 @@
  *
  * 🔒 السرية: الأخصائي/المكوّن يصل فقط لمرضاه (المعيَّنون لهم أو لهم مواعيد)
  * ★ v3.11: المكوّن (trainer) له نفس وصول الأخصائي — مرضاه المعيّنون له فقط
+ * ★ v3.32: ملخص الحالة — يظهر ويُعدَّل للأخصائي المعالج والإدارة والمساعد حصراً
+ *   (يُقتطع كلياً من استجابات المكوّن وغير المعالج — الحماية على الخادم)
  */
 import { NextRequest } from "next/server";
 import { ok, fail, handle } from "@/lib/api-helpers";
@@ -15,6 +17,16 @@ import { normalizeBloodType } from "@/lib/blood";
 
 /* ★ v3.11: الأخصائي أو المكوّن — كلاهما يرى مرضاه المعيّنين فقط */
 const isCareProvider = (role: string) => role === "specialist" || role === "trainer";
+
+/* ★ v3.32: ملخص الحالة — يظهر للأخصائي المعالج والإدارة والمساعد حصراً (المكوّن مستبعد) */
+const CASE_FIELDS = "caseStatus caseSummary caseSummaryFr caseSummaryEn caseSummaryUpdatedAt caseSummaryUpdatedBy";
+
+function canSeeCaseOf(role: string, recordSpecialistId: unknown, assignedSpecialistId: unknown, meId: string): boolean {
+  if (role === "admin" || role === "assistant") return true;
+  if (role === "specialist")
+    return String(recordSpecialistId ?? "") === meId || String(assignedSpecialistId ?? "") === meId;
+  return false;
+}
 
 /** معرّفات مرضى الأخصائي: المعيَّنون له + من لهم مواعيد معه */
 async function patientsOfSpecialist(specialistId: string): Promise<string[]> {
@@ -43,6 +55,39 @@ export async function GET(req: NextRequest) {
         if (!mine.includes(String(patientId))) return fail(403, "هذا المريض ليس ضمن ملفاتك — وصول مرفوض");
       }
       const record = await MedicalRecord.findOne({ patientId }).lean();
+      /* ★ v3.32: ملخص الحالة — يُرسل للأخصائي المعالج والإدارة والمساعد فقط،
+         ويُقتطع كلياً من الاستجابة لغيرهم (المكوّن وغير المعالج) — الحماية على الخادم */
+      const visible = canSeeCaseOf(me.role, (record as { specialistId?: unknown } | null)?.specialistId, (patient as { assignedSpecialistId?: unknown }).assignedSpecialistId, String(me._id));
+      let caseSummary: {
+        status: string; ar: string; fr: string; en: string;
+        updatedAt: string | null; updatedByName: string;
+      } | null = null;
+      if (visible && record) {
+        const rec = record as unknown as {
+          caseStatus?: string; caseSummary?: string; caseSummaryFr?: string; caseSummaryEn?: string;
+          caseSummaryUpdatedAt?: Date | null; caseSummaryUpdatedBy?: { _id?: unknown; name?: string } | null;
+        };
+        let updatedByName = "";
+        const updId = rec.caseSummaryUpdatedBy;
+        if (updId) {
+          const u = typeof updId === "object" && updId !== null && "name" in updId
+            ? (updId as { name?: string })
+            : await User.findById(updId as unknown as string).select("name").lean<{ name?: string } | null>();
+          if (u?.name) updatedByName = u.name;
+        }
+        caseSummary = {
+          status: rec.caseStatus || "",
+          ar: rec.caseSummary || "",
+          fr: rec.caseSummaryFr || "",
+          en: rec.caseSummaryEn || "",
+          updatedAt: rec.caseSummaryUpdatedAt ? new Date(rec.caseSummaryUpdatedAt).toISOString() : null,
+          updatedByName,
+        };
+      } else if (record) {
+        /* اقتطاع تام لحقول الملخص من المستند المرجَع قبل إرساله */
+        const r = record as Record<string, unknown>;
+        CASE_FIELDS.split(" ").forEach((k) => delete r[k]);
+      }
       /* v3.5: تفاصيل الأخصائي المعالج — تظهر في الوثائق المطبوعة (تقرير نفسي، شهادة متابعة…) */
       let specialist: {
         _id: string; name: string; title: string; titleFr: string; titleEn: string;
@@ -68,7 +113,7 @@ export async function GET(req: NextRequest) {
           };
         }
       }
-      return ok({ patient: toSafeUser(patient), record: record || null, specialist });
+      return ok({ patient: toSafeUser(patient), record: record || null, specialist, caseSummaryVisible: visible, caseSummary });
     }
 
     /* قائمة المرضى */
@@ -121,6 +166,20 @@ export async function PUT(req: NextRequest) {
       if (!mine.includes(patientId)) return fail(403, "هذا المريض ليس ضمن ملفاتك — وصول مرفوض");
     }
 
+    /* ★ v3.32: ملخص الحالة — تعديله للإدارة والمساعد والأخصائي المعالج حصراً؛
+       طلبات المكوّن تُتجاهل بأمان دون إفساد ما كتبه الفريق المعالج */
+    const canEditCase = me.role === "admin" || me.role === "assistant" || me.role === "specialist";
+    const caseVals = canEditCase
+      ? {
+          status: ["", "following", "improved", "stable", "closed"].includes(b.caseStatus)
+            ? (b.caseStatus as string)
+            : undefined,
+          ar: b.caseSummary !== undefined ? String(b.caseSummary).slice(0, 5000) : undefined,
+          fr: b.caseSummaryFr !== undefined ? String(b.caseSummaryFr).slice(0, 5000) : undefined,
+          en: b.caseSummaryEn !== undefined ? String(b.caseSummaryEn).slice(0, 5000) : undefined,
+        }
+      : { status: undefined, ar: undefined, fr: undefined, en: undefined };
+
     /* ★ v3.19: زمرة الدم تُحفظ في حساب العميل (مصدر الحقيقة) — تُعدّل هنا من الملف الطلبي
        بالصلاحيات نفسها المفروضة أعلاه: الإدارة/المساعد أو الأخصائي المعالج لمرضاه فقط */
     if (b.bloodType !== undefined) {
@@ -172,6 +231,25 @@ export async function PUT(req: NextRequest) {
               text: String(n.text || ""),
             }))
         : existing?.sessionNotes ?? [],
+      /* ★ v3.32: حقول ملخص الحالة — تُحدَّث فقط من صاحب الصلاحية وعندما تغيّر قيمتها فعلاً */
+      caseStatus: caseVals.status !== undefined ? caseVals.status : existing?.caseStatus ?? "",
+      caseSummary: caseVals.ar !== undefined ? caseVals.ar : existing?.caseSummary ?? "",
+      caseSummaryFr: caseVals.fr !== undefined ? caseVals.fr : existing?.caseSummaryFr ?? "",
+      caseSummaryEn: caseVals.en !== undefined ? caseVals.en : existing?.caseSummaryEn ?? "",
+      caseSummaryUpdatedAt:
+        (caseVals.status !== undefined && caseVals.status !== (existing?.caseStatus || "")) ||
+        (caseVals.ar !== undefined && caseVals.ar !== (existing?.caseSummary || "")) ||
+        (caseVals.fr !== undefined && caseVals.fr !== (existing?.caseSummaryFr || "")) ||
+        (caseVals.en !== undefined && caseVals.en !== (existing?.caseSummaryEn || ""))
+          ? new Date()
+          : existing?.caseSummaryUpdatedAt ?? null,
+      caseSummaryUpdatedBy:
+        (caseVals.status !== undefined && caseVals.status !== (existing?.caseStatus || "")) ||
+        (caseVals.ar !== undefined && caseVals.ar !== (existing?.caseSummary || "")) ||
+        (caseVals.fr !== undefined && caseVals.fr !== (existing?.caseSummaryFr || "")) ||
+        (caseVals.en !== undefined && caseVals.en !== (existing?.caseSummaryEn || ""))
+          ? me._id
+          : existing?.caseSummaryUpdatedBy ?? null,
       updatedBy: me._id,
     };
 

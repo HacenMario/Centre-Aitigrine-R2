@@ -26,10 +26,11 @@ import {
 import {
   UserRound, Cake, VenusAndMars, Home as HomeIcon, Users, HeartPulse, Brain,
   MessageCircleQuestion, Stethoscope, ClipboardList, NotebookPen, Plus, Trash2, Save, Lock, CalendarDays, Droplet,
+  FileHeart, Clock3,
 } from "lucide-react";
 import { toast } from "sonner";
 import type { Navigate } from "@/lib/nav";
-import { TriInput, TriTextarea, type Tri , TRI3 } from "@/components/tri-input";
+import { TriInput, TriTextarea, localeOf, type Tri , TRI3 } from "@/components/tri-input";
 import { BLOOD_TYPES } from "@/lib/blood";
 
 type RecordData = {
@@ -57,13 +58,27 @@ type RecordData = {
   treatmentPlanFr: string;
   treatmentPlanEn: string;
   sessionNotes: { date: string; text: string }[];
+  /* ★ v3.32: ملخص الحالة — يظهر للأخصائي المعالج والإدارة والمساعد فقط */
+  caseStatus: "" | "following" | "improved" | "stable" | "closed";
+  caseSummary: string;
+  caseSummaryFr: string;
+  caseSummaryEn: string;
 };
+
+/* ★ v3.32: حالات الملف — لكل حالة لونها الدلالي */
+const CASE_STATUSES: { v: NonNullable<RecordData["caseStatus"]>; key: string; chip: string }[] = [
+  { v: "following", key: "csm.following", chip: "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-400" },
+  { v: "improved", key: "csm.improved", chip: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" },
+  { v: "stable", key: "csm.stable", chip: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+  { v: "closed", key: "csm.closed", chip: "border-slate-500/40 bg-slate-500/10 text-slate-600 dark:text-slate-400" },
+];
 
 const EMPTY: RecordData = {
   patientId: "", birthDate: "", gender: "", address: "", guardianName: "", guardianPhone: "",
   medicalInfo: "", psychologicalInfo: "", symptoms: "", symptomsFr: "", symptomsEn: "", motive: "",
   motiveFr: "", motiveEn: "", diagnosis: "", diagnosisFr: "", diagnosisEn: "", diagnosisSystem: "",
   diagnosisCode: "", treatmentPlan: "", treatmentPlanFr: "", treatmentPlanEn: "", sessionNotes: [],
+  caseStatus: "", caseSummary: "", caseSummaryFr: "", caseSummaryEn: "",
 };
 
 /* ★ v3.6 — إصلاح «كتابة حرف واحد ثم فقدان التركيز»:
@@ -120,11 +135,14 @@ export default function RecordEditor({ patientId, onBack, navigate }: { patientI
 }
 
 function RecordEditorInner({ patientId, onBack, navigate }: { patientId: string; onBack?: () => void; navigate: Navigate }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const [patient, setPatient] = useState<{ name: string; phone: string; bloodType?: string | null } | null>(null);
   const [data, setData] = useState<RecordData | null>(null);
   /* ★ v3.19: زمرة الدم — من حساب العميل (مصدر الحقيقة) وتُحفظ فيه عبر نفس PUT الملف */
   const [bloodType, setBloodType] = useState<string | null>(null);
+  /* ★ v3.32: ملخص الحالة — صلاحية العرض تأتي من الخادم (مصدر الحقيقة) */
+  const [caseVisible, setCaseVisible] = useState(false);
+  const [caseMeta, setCaseMeta] = useState<{ updatedAt: string | null; updatedByName: string }>({ updatedAt: null, updatedByName: "" });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [delNote, setDelNote] = useState<number | null>(null);
@@ -138,6 +156,12 @@ function RecordEditorInner({ patientId, onBack, navigate }: { patientId: string;
           setPatient(j.patient);
           setBloodType(j.patient?.bloodType ?? null);
           setData({ ...EMPTY, ...(j.record || {}), patientId });
+          /* ★ v3.32: ملخص الحالة — الحقول قد تكون مقتطعة من الخادم لغير المصرَّح لهم */
+          setCaseVisible(!!j.caseSummaryVisible);
+          setCaseMeta({
+            updatedAt: j.caseSummary?.updatedAt || null,
+            updatedByName: j.caseSummary?.updatedByName || "",
+          });
         } else {
           toast.error(j.error || t("common.error"));
         }
@@ -215,6 +239,68 @@ function RecordEditorInner({ patientId, onBack, navigate }: { patientId: string;
           </Badge>
         )}
       </div>
+
+      {/* ── ★ v3.32: ملخص الحالة — يظهر للأخصائي المعالج والإدارة والمساعد فقط ── */}
+      {caseVisible && (
+        <SectionCard icon={FileHeart} title={t("csm.title")}>
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <Badge variant="outline" className="gap-1 rounded-full border-primary/30 bg-primary/8 text-[11px] font-bold text-primary">
+              <Lock className="h-3 w-3" />
+              {t("csm.private")}
+            </Badge>
+            {caseMeta.updatedAt && (
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
+                <Clock3 className="h-3 w-3" />
+                {t("csm.lastUpdate", {
+                  when: new Date(caseMeta.updatedAt).toLocaleString(localeOf(lang), { dateStyle: "medium", timeStyle: "short" }),
+                  by: caseMeta.updatedByName || "—",
+                })}
+              </span>
+            )}
+          </div>
+
+          {/* حالة الملف — أزرار ملوّنة قابلة للتبديل */}
+          <div className="space-y-1.5">
+            <Label>{t("csm.statusLabel")}</Label>
+            <div className="flex flex-wrap gap-2">
+              {CASE_STATUSES.map((s) => {
+                const active = data.caseStatus === s.v;
+                return (
+                  <button
+                    key={s.v}
+                    type="button"
+                    onClick={() => upd({ caseStatus: active ? "" : s.v })}
+                    className={
+                      "rounded-full border px-3.5 py-2 text-xs font-black transition-all " +
+                      (active
+                        ? s.chip + " ring-2 ring-offset-1 ring-offset-background ring-current"
+                        : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")
+                    }
+                  >
+                    {t(s.key)}
+                  </button>
+                );
+              })}
+              {data.caseStatus === "" && (
+                <span className="self-center text-[11px] font-semibold text-muted-foreground">{t("csm.statusNone")}</span>
+              )}
+            </div>
+          </div>
+
+          {/* نص الملخص السريري — ثلاثي اللغة مثل باقي حقول الملف */}
+          <div className="space-y-1.5">
+            <Label>{t("csm.summaryLabel")}</Label>
+            <TriTextarea
+              langs={TRI3}
+              value={triOf("caseSummary")}
+              onChange={(v) => updTri("caseSummary", v)}
+              rows={5}
+              placeholder={t("csm.summaryHint")}
+            />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">{t("csm.summaryNote")}</p>
+          </div>
+        </SectionCard>
+      )}
 
       {/* ── الهوية ── */}
       <SectionCard icon={UserRound} title={t("pat.identity")}>

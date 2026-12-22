@@ -231,7 +231,7 @@ export default function Payroll({ navigate }: { navigate: Navigate }) {
                       </div>
                       <div className="text-end ms-auto">
                         <p className="text-[10px] font-bold text-muted-foreground">{t("pay.dues")}</p>
-                        <p className="text-lg font-black tabular-nums text-emerald-600 dark:text-emerald-400 break-all">
+                        <p className="text-lg font-black tabular-nums text-emerald-600 dark:text-emerald-400 break-words">
                           {money(r.dues)}
                         </p>
                       </div>
@@ -246,7 +246,7 @@ export default function Payroll({ navigate }: { navigate: Navigate }) {
                   <Wallet className="h-4.5 w-4.5 text-primary" />
                   {t("pay.specTotal", { n: data.totals.specialistsSessions })}
                 </span>
-                <span className="text-lg font-black tabular-nums text-primary break-all">{money(data.totals.specialistsDues)}</span>
+                <span className="text-lg font-black tabular-nums text-primary break-words">{money(data.totals.specialistsDues)}</span>
               </div>
             </CardContent>
           </Card>
@@ -309,13 +309,13 @@ export default function Payroll({ navigate }: { navigate: Navigate }) {
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/25 bg-rose-500/[0.06] px-4 py-3">
                   <span className="text-sm font-bold text-rose-700 dark:text-rose-400">{t("pay.deduction")}</span>
-                  <span className="text-base font-black tabular-nums text-rose-700 dark:text-rose-400 break-all">
+                  <span className="text-base font-black tabular-nums text-rose-700 dark:text-rose-400 break-words">
                     − {money(liveDeduction)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-primary to-primary/85 px-4 py-3 text-primary-foreground shadow-md shadow-primary/20">
                   <span className="text-sm font-black">{t("pay.assistantNet")}</span>
-                  <span className="text-lg font-black tabular-nums break-all">{money(liveNet)}</span>
+                  <span className="text-lg font-black tabular-nums break-words">{money(liveNet)}</span>
                 </div>
               </div>
               <p className="text-[11px] leading-relaxed text-muted-foreground">{t("pay.assistantHint")}</p>
@@ -363,7 +363,7 @@ export default function Payroll({ navigate }: { navigate: Navigate }) {
               <Landmark className="h-5 w-5 shrink-0" />
               {t("pay.grandTotal")} — {monthLabel(month)}
             </span>
-            <span className="text-xl sm:text-2xl font-black tabular-nums break-all">{money(data.totals.grand)}</span>
+            <span className="text-xl sm:text-2xl font-black tabular-nums break-words">{money(data.totals.grand)}</span>
           </div>
           <p className={cn("text-[11px] text-muted-foreground leading-relaxed")}>{t("pay.grandBreakdown")}</p>
         </>

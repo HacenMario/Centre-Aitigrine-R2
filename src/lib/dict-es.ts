@@ -1048,7 +1048,7 @@ export const es: Record<string, string> = {
   "eb.pdfRemove": "Quitar",
   "eb.pdfUploading": "Subiendo…",
   "eb.pdfUploaded": "PDF subido e integrado en el lector interactivo",
-  "eb.pdfHint": "El libro se lee en el sitio con volteo real de páginas — el PDF conserva el diseño original con imágenes y tablas",
+  "eb.pdfHint": "El libro se lee en el sitio con volteo real de páginas — el PDF conserva el diseño original con imágenes y tablas, de cualquier tamaño, sin límite",
   "eb.direction": "Dirección del volteo de páginas",
   "eb.dirRtl": "De derecha a izquierda (árabe)",
   "eb.dirLtr": "De izquierda a derecha (francés/inglés)",
@@ -1579,5 +1579,19 @@ export const es: Record<string, string> = {
   "ana.newClients": "Nuevos",
   "ana.returning": "Recurrentes",
   "ana.perfTitle": "Desempeño de especialistas (6 meses)",
+
+  /* ═══ ★ v3.32: Resumen del caso — especialista tratante, administración y asistente únicamente ═══ */
+  "csm.title": "Resumen del caso",
+  "csm.private": "Confidencial — solo para el especialista tratante, la administración y el asistente",
+  "csm.statusLabel": "Estado del expediente",
+  "csm.statusNone": "Aún sin definir",
+  "csm.following": "En seguimiento",
+  "csm.improved": "Mejoría notable",
+  "csm.stable": "Estable",
+  "csm.closed": "Cerrado — seguimiento finalizado",
+  "csm.summaryLabel": "Texto del resumen clínico",
+  "csm.summaryHint": "Síntesis enfocada: estado general, respuesta a las sesiones, avances clave y recomendación actual…",
+  "csm.summaryNote": "Síntesis profesional que condensa síntomas, diagnóstico, plan terapéutico y notas de sesiones — nunca visible para el cliente.",
+  "csm.lastUpdate": "Última actualización: {when} — por {by}",
 
 };

@@ -45,6 +45,35 @@ export async function putMedia(name: string, buf: Buffer, contentType: string): 
   });
 }
 
+/**
+ * ★ v3.32: حفظ بالتدفّق المباشر — لملفات PDF الكبيرة (الكتب الإلكترونية بلا حد للحجم).
+ * لا يحمّل الملف كاملاً في الذاكرة (كان arrayBuffer يستهلك الذاكرة ويُسقط الرفوع الضخمة
+ * بخطأ عام «حاول مجدداً») — الوارد يُمرَّر قطعة قطعة إلى GridFS مهما كان حجمه.
+ */
+export async function putMediaStream(name: string, source: ReadableStream, contentType: string): Promise<void> {
+  const bucket = await mediaBucket();
+  try {
+    const old = await bucket.find({ filename: name }, { limit: 20 }).toArray();
+    for (const f of old) {
+      try { await bucket.delete(f._id); } catch {}
+    }
+  } catch {}
+  await new Promise<void>((resolve, reject) => {
+    const up = bucket.openUploadStream(name, { contentType });
+    up.on("finish", () => resolve());
+    up.on("error", (e) => {
+      try { source.cancel(); } catch {}
+      reject(e);
+    });
+    Readable.fromWeb(source as unknown as import("stream/web").ReadableStream)
+      .on("error", (e) => {
+        try { up.destroy(e); } catch {}
+        reject(e);
+      })
+      .pipe(up);
+  });
+}
+
 /** معلومات ملف في GridFS — حجمه بالبايت، أو null إن لم يوجد */
 export async function mediaMeta(
   name: string

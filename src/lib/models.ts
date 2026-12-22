@@ -762,6 +762,14 @@ const MedicalRecordSchema = new Schema(
     treatmentPlanFr: { type: String, default: "" },
     treatmentPlanEn: { type: String, default: "" },
     sessionNotes: [{ date: { type: String, default: "" }, text: { type: String, default: "" } }],
+    /* ★ v3.32: ملخص الحالة — سرّي يظهر للأخصائي المعالج والإدارة والمساعد فقط
+       (يُستبعد من الاستجابات للمكوّن ولغير الأخصائي المعالج على الخادم نفسه) */
+    caseStatus: { type: String, enum: ["", "following", "improved", "stable", "closed"], default: "" },
+    caseSummary: { type: String, default: "", maxlength: 5000 },
+    caseSummaryFr: { type: String, default: "", maxlength: 5000 },
+    caseSummaryEn: { type: String, default: "", maxlength: 5000 },
+    caseSummaryUpdatedAt: { type: Date, default: null },
+    caseSummaryUpdatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: "User" },
     updatedBy: { type: Schema.Types.ObjectId, ref: "User" },
   },

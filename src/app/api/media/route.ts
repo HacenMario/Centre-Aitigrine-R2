@@ -8,19 +8,21 @@
  *    حفظ أي فيديو؛ ثم انتقلنا للقرص؛ الآن GridFS = يعمل في كل البيئات وبدون حدود)
  * POST /api/media  (FormData: file) → { ok, url: "/api/media/<name>" }
  * صلاحيات: الإدارة والمساعد فقط
+ * ★ v3.32: PDF الكتب الإلكترونية بلا حد للحجم (رفع تدفّقي يصمد للملفات الضخمة)
  */
 import { NextRequest } from "next/server";
 import { ok, fail, handle } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth";
-import { putMedia, listMedia } from "@/lib/media-store";
+import { putMedia, putMediaStream, listMedia } from "@/lib/media-store";
 import { scanMediaUsage, type MediaUsageKind } from "@/lib/media-usage";
 import crypto from "crypto";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
-const MAX_SIZE = 200 * 1024 * 1024; // 200MB حد أعلى للفيديو الطويل
-const PDF_MAX = 100 * 1024 * 1024; // ★ v3.25: حد PDF الكتب — كفى بكتب ضخمة
+const MAX_SIZE = 200 * 1024 * 1024; // 200MB حد الفيديو/الصور (بقي كما هو)
+/* ★ v3.32: PDF الكتب الإلكترونية بلا حد للحجم — يُقبل أي ملف PDF مهما كان حجمه،
+   ويُخزَّن بالتدفّق المباشر في GridFS دون تحميل كامل في الذاكرة */
 const EXT_BY_MIME: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -81,13 +83,20 @@ export async function POST(req: NextRequest) {
     const ext = EXT_BY_MIME[mime];
     if (!ext)
       return fail(415, "صيغة غير مدعومة — الصور (JPG/PNG/WebP) والفيديو (MP4/WebM/MOV) وPDF فقط");
-    const limit = ext === "pdf" ? PDF_MAX : MAX_SIZE;
-    if (f.size > limit)
-      return fail(413, ext === "pdf" ? "ملف PDF أكبر من الحد المسموح (100MB)" : "الملف أكبر من الحد المسموح (200MB)");
 
     const name = `${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+
+    /* ★ v3.32: PDF بلا حد للحجم — تدفّق مباشر إلى GridFS مهما كان حجم الملف */
+    if (ext === "pdf") {
+      await putMediaStream(name, f.stream(), mime);
+      return ok({ url: `/api/media/${name}`, type: "pdf", size: f.size });
+    }
+
+    if (f.size > MAX_SIZE)
+      return fail(413, "الملف أكبر من الحد المسموح (200MB)");
+
     const buf = Buffer.from(await f.arrayBuffer());
     await putMedia(name, buf, mime);
-    return ok({ url: `/api/media/${name}`, type: ext === "pdf" ? "pdf" : mime.startsWith("video") ? "video" : "image", size: f.size });
+    return ok({ url: `/api/media/${name}`, type: mime.startsWith("video") ? "video" : "image", size: f.size });
   });
 }
