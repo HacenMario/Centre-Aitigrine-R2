@@ -34,6 +34,20 @@ const EXT_BY_MIME: Record<string, string> = {
   "application/pdf": "pdf", // ★ v3.25: كتب القارئ الداخلي
 };
 
+/* ★ v3.32.1: خطة الامتداد — حين يرسل المتصفح MIME خاطئاً/فارغاً (octet-stream)
+   نحكم من امتداد اسم الملف الحقيقي بدل رفض ملف سليم */
+const EXT_BY_MIME_BY_EXT: Record<string, string> = {
+  jpg: "jpg",
+  jpeg: "jpg",
+  png: "png",
+  webp: "webp",
+  gif: "gif",
+  mp4: "mp4",
+  webm: "webm",
+  mov: "mov",
+  pdf: "pdf",
+};
+
 /**
  * GET /api/media — قائمة ملفات GridFS من الأكبر إلى الأصغر
  * لكل ملف: الاسم/الحجم/النوع/التاريخ + usage (أين يستخدم) + used
@@ -80,7 +94,15 @@ export async function POST(req: NextRequest) {
     const f = file as File;
 
     const mime = f.type || "application/octet-stream";
-    const ext = EXT_BY_MIME[mime];
+    let ext = EXT_BY_MIME[mime];
+    /* ★ v3.32.1: بعض المتصفحات وWebView وأدلة ملفات أندرويد ترسل application/octet-stream
+       أو نوعاً فارغاً لملفات PDF (خاصة المنزّلة من تطبيقات أخرى) فكان الرفع يُرفض
+       رغم أن الملف سليم — نعتمد امتداد اسم الملف الحقيقي كخطة ثانية قبل أي رفض */
+    if (!ext) {
+      const e2 = (f.name || "").toLowerCase().split(".").pop() || "";
+      ext = EXT_BY_MIME_BY_EXT[e2] || "";
+      if (ext) console.log(`media upload: mime fallback «${mime}» → ext «${ext}» (file: ${f.name})`);
+    }
     if (!ext)
       return fail(415, "صيغة غير مدعومة — الصور (JPG/PNG/WebP) والفيديو (MP4/WebM/MOV) وPDF فقط");
 
@@ -88,7 +110,8 @@ export async function POST(req: NextRequest) {
 
     /* ★ v3.32: PDF بلا حد للحجم — تدفّق مباشر إلى GridFS مهما كان حجم الملف */
     if (ext === "pdf") {
-      await putMediaStream(name, f.stream(), mime);
+      /* التخزين بالنوع الصحيح دائماً — حتى عندما أرسل المتصفح octet-stream */
+      await putMediaStream(name, f.stream(), ext === "pdf" ? "application/pdf" : mime);
       return ok({ url: `/api/media/${name}`, type: "pdf", size: f.size });
     }
 

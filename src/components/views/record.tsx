@@ -244,17 +244,21 @@ function RecordEditorInner({ patientId, onBack, navigate }: { patientId: string;
       {caseVisible && (
         <SectionCard icon={FileHeart} title={t("csm.title")}>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <Badge variant="outline" className="gap-1 rounded-full border-primary/30 bg-primary/8 text-[11px] font-bold text-primary">
-              <Lock className="h-3 w-3" />
-              {t("csm.private")}
+            {/* ★ v3.32.1: whitespace-normal — نص السرية الطويل (فرنسي/إنجليزي/…) يلتف
+                بلا أي تجاوز أفقي على الهاتف، بدل nowrap الافتراضي للشارة */}
+            <Badge variant="outline" className="h-auto max-w-full gap-1 whitespace-normal rounded-full border-primary/30 bg-primary/8 py-1 leading-snug text-[11px] font-bold text-primary">
+              <Lock className="h-3 w-3 shrink-0" />
+              <span className="min-w-0 break-words">{t("csm.private")}</span>
             </Badge>
             {caseMeta.updatedAt && (
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-muted-foreground">
-                <Clock3 className="h-3 w-3" />
-                {t("csm.lastUpdate", {
-                  when: new Date(caseMeta.updatedAt).toLocaleString(localeOf(lang), { dateStyle: "medium", timeStyle: "short" }),
-                  by: caseMeta.updatedByName || "—",
-                })}
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 text-[11px] font-semibold leading-snug text-muted-foreground">
+                <Clock3 className="h-3 w-3 shrink-0" />
+                <span className="min-w-0 break-words">
+                  {t("csm.lastUpdate", {
+                    when: new Date(caseMeta.updatedAt).toLocaleString(localeOf(lang), { dateStyle: "medium", timeStyle: "short" }),
+                    by: caseMeta.updatedByName || "—",
+                  })}
+                </span>
               </span>
             )}
           </div>
@@ -271,13 +275,13 @@ function RecordEditorInner({ patientId, onBack, navigate }: { patientId: string;
                     type="button"
                     onClick={() => upd({ caseStatus: active ? "" : s.v })}
                     className={
-                      "rounded-full border px-3.5 py-2 text-xs font-black transition-all " +
+                      "max-w-full rounded-full border px-3.5 py-2 text-start text-xs font-black leading-snug transition-all " +
                       (active
                         ? s.chip + " ring-2 ring-offset-1 ring-offset-background ring-current"
                         : "border-border bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground")
                     }
                   >
-                    {t(s.key)}
+                    <span className="break-words">{t(s.key)}</span>
                   </button>
                 );
               })}
