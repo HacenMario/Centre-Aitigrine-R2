@@ -1,22 +1,30 @@
 "use client";
 /** ملفي الشخصي — بياناتي + تغيير كلمة المرور + مفاتيح المرور + الإخفاء السريع (رمز كل مستخدم)
- * ★ v3.24.1: العميل يرى ويعدّل سن وجنسه من ملفه الشخصي مباشرة (اختياريان) */
+ * ★ v3.24.1: العميل يرى ويعدّل سن وجنسه من ملفه الشخصي مباشرة (اختياريان)
+ * ★ v3.34: ملفي المهني الكامل للأخصائي — كل ما يخصه كما في نافذة تعديل الإدارة
+ *   (الصورة/الهاتف/نوع الخدمة/سنوات الخبرة/اللقب والنبذة بثلاث لغات/اللغات/التخصصات/
+ *    الخدمات التي يجيدها) بلا أي حقول تسعير (تظل بيد الإدارة) + معلومات استلام
+ *    المستحقات RIP بريدي موب و CCP يملؤها بنفسه وتظهر للإدارة حصراً عند الصرف */
 import { useEffect, useState } from "react";
 import { useApp } from "@/lib/app-context";
 import BackButton from "@/components/back-button";
 import WeekHoursEditor from "@/components/week-hours-editor";
+import ImageInput from "@/components/image-input";
+import { TriInput, TriTextarea, triFrom, flattenTri, TRI3 } from "@/components/tri-input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { UserRound, KeyRound, Phone, BadgeCheck, EyeOff, ShieldCheck, Trash2, Droplet, Cake, CalendarClock, Lock } from "lucide-react";
+import { UserRound, KeyRound, Phone, BadgeCheck, EyeOff, ShieldCheck, Trash2, Droplet, Cake, CalendarClock, Lock, Stethoscope, Wallet, Languages } from "lucide-react";
 import { toast } from "sonner";
 import { getQuickHideConfig, saveQuickHideConfig } from "@/lib/quick-hide";
 import { ageFromBirth } from "@/lib/age";
+import { cn } from "@/lib/utils";
 import type { Navigate } from "@/lib/nav";
 
 export default function Profile({ navigate }: { navigate: Navigate }) {
@@ -104,6 +112,109 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
   useEffect(() => {
     if (me?.role === "specialist") setWh(me.weeklyHours || {});
   }, [me]);
+
+  /* ── ★ v3.34: ملفي المهني الكامل (أخصائي) — بلا أي حقول تسعير ── */
+  type ProState = {
+    phone: string;
+    photoBase64: string;
+    specialty: string;
+    yearsExperience: number;
+    title: { ar: string; fr: string; en: string };
+    bio: { ar: string; fr: string; en: string };
+    langs: string[];
+    specialties: string[];
+    serviceIds: string[];
+    paymentRip: string;
+    paymentCcp: string;
+  };
+  const isSpec = me?.role === "specialist";
+  const [pro, setPro] = useState<ProState>(() => ({
+    phone: isSpec ? me?.phone || "" : "",
+    photoBase64: isSpec ? me?.photoBase64 || "" : "",
+    specialty: isSpec ? String(me?.specialty || "psychological") : "psychological",
+    yearsExperience: isSpec ? me?.yearsExperience ?? 0 : 0,
+    title: triFrom(me as unknown as Record<string, unknown>, "title"),
+    bio: triFrom(me as unknown as Record<string, unknown>, "bio"),
+    langs: isSpec ? me?.langs || ["ar"] : ["ar"],
+    specialties: isSpec ? (me?.specialties || []).map(String) : [],
+    serviceIds: isSpec ? (me?.serviceIds || []).map(String) : [],
+    paymentRip: isSpec ? String((me as unknown as { paymentRip?: string })?.paymentRip || "") : "",
+    paymentCcp: isSpec ? String((me as unknown as { paymentCcp?: string })?.paymentCcp || "") : "",
+  }));
+  const [proBusy, setProBusy] = useState(false);
+  /* التخصصات المرجعية + خدمات المركز (للاختيار — الأسعار معروضة للقراءة فقط) */
+  type SpecChip = { _id: string; name: string; builtin?: boolean };
+  type SvcChip = { _id: string; name: string; icon: string; price: number };
+  const [specChips, setSpecChips] = useState<SpecChip[]>([]);
+  const [svcChips, setSvcChips] = useState<SvcChip[]>([]);
+
+  useEffect(() => {
+    if (!isSpec) return;
+    (async () => {
+      try {
+        const [sr, vr] = await Promise.all([
+          fetch("/api/specialties", { cache: "no-store" }),
+          fetch("/api/services", { cache: "no-store" }),
+        ]);
+        const sj = await sr.json().catch(() => ({}));
+        const vj = await vr.json().catch(() => ({}));
+        setSpecChips(
+          (sj.specialties || []).map((s: { _id: string; name: { ar?: string }; builtin?: boolean }) => ({
+            _id: s._id,
+            name: s.name?.ar || s._id,
+            builtin: s.builtin,
+          }))
+        );
+        setSvcChips(
+          (vj.services || []).map((s: { _id: string; title: string; icon?: string; price?: number }) => ({
+            _id: s._id,
+            name: s.title,
+            icon: s.icon || "✨",
+            price: Number(s.price) || 0,
+          }))
+        );
+      } catch {}
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSpec]);
+
+  const updPro = (patch: Partial<ProState>) => setPro((p) => ({ ...p, ...patch }));
+  const toggleProLang = (k: string) => {
+    const next = pro.langs.includes(k) ? pro.langs.filter((x) => x !== k) : [...pro.langs, k];
+    updPro({ langs: next.length ? next : ["ar"] });
+  };
+  const toggleChip = (field: "specialties" | "serviceIds", id: string) => {
+    const arr = pro[field];
+    updPro({ [field]: arr.includes(id) ? arr.filter((x) => x !== id) : [...arr, id] } as Partial<ProState>);
+  };
+
+  const savePro = async () => {
+    setProBusy(true);
+    try {
+      const r = await fetch("/api/auth/me", {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          phone: pro.phone,
+          photoBase64: pro.photoBase64,
+          specialty: pro.specialty,
+          yearsExperience: Number(pro.yearsExperience) || 0,
+          ...flattenTri("title", pro.title),
+          ...flattenTri("bio", pro.bio),
+          langs: pro.langs,
+          specialties: pro.specialties,
+          serviceIds: pro.serviceIds,
+          paymentRip: pro.paymentRip,
+          paymentCcp: pro.paymentCcp,
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) { setMe(j.user); toast.success(t("toast.profileSaved")); }
+      else toast.error(j.error || t("common.error"), { duration: 9000 });
+    } catch {
+      toast.error(t("err.conn"));
+    }
+    setProBusy(false);
+  };
 
   const saveSchedule = async () => {
     setWhBusy(true);
@@ -245,6 +356,179 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
                   </Button>
                 </>
               )}
+            </div>
+          )}
+
+          {/* ── ★ v3.34: ملفي المهني الكامل — كل ما يخص الأخصائي بلا أي تسعير ── */}
+          {me.role === "specialist" && (
+            <div className="space-y-4 border-t pt-4">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Label className="flex items-center gap-2">
+                  <Stethoscope className="h-4 w-4 text-primary" />
+                  {t("prof.proSection")}
+                </Label>
+                <Badge variant="outline" className="gap-1 border-emerald-500/25 bg-emerald-500/10 text-[10px] font-bold text-emerald-700 dark:text-emerald-400">
+                  <BadgeCheck className="h-3 w-3" />
+                  {t("prof.proFullAccess")}
+                </Badge>
+              </div>
+              <p className="text-[12.5px] leading-relaxed text-muted-foreground">{t("prof.proNote")}</p>
+
+              {/* الصورة الشخصية */}
+              <div className="space-y-2">
+                <Label className="text-xs">{t("common.uploadImage")}</Label>
+                <ImageInput
+                  value={pro.photoBase64}
+                  onChange={(v) => updPro({ photoBase64: v })}
+                  label={t("common.uploadImage")}
+                  maxWidth={400}
+                />
+              </div>
+
+              {/* الهاتف + نوع الخدمة + سنوات الخبرة */}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("common.phone")}</Label>
+                  <Input
+                    type="tel" dir="ltr" inputMode="tel" maxLength={20}
+                    value={pro.phone}
+                    onChange={(e) => updPro({ phone: e.target.value })}
+                    className="h-11 text-start"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("acc.specialty")}</Label>
+                  <Select value={pro.specialty} onValueChange={(v) => updPro({ specialty: v })}>
+                    <SelectTrigger className="h-11" aria-label={t("acc.specialty")}><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="psychological">{t("acc.psycho")}</SelectItem>
+                      <SelectItem value="art_therapy">{t("acc.art")}</SelectItem>
+                      <SelectItem value="both">{t("acc.both")}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("acc.years")}</Label>
+                  <Input
+                    type="number" min={0} max={70}
+                    value={pro.yearsExperience}
+                    onChange={(e) => updPro({ yearsExperience: Math.max(0, Math.min(70, Number(e.target.value) || 0)) })}
+                    className="h-11 tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs flex items-center gap-1.5"><Languages className="h-3.5 w-3.5" /> {t("acc.langs")}</Label>
+                  <div className="flex flex-wrap gap-x-4 gap-y-2 pt-1.5">
+                    {[
+                      { k: "ar", label: "العربية" },
+                      { k: "fr", label: "Français" },
+                      { k: "en", label: "English" },
+                    ].map((l) => (
+                      <label key={l.k} className="flex cursor-pointer items-center gap-2 text-sm">
+                        <Checkbox checked={pro.langs.includes(l.k)} onCheckedChange={() => toggleProLang(l.k)} />
+                        {l.label}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* اللقب المهني والنبذة — ثلاثي اللغة كما في نافذة الإدارة */}
+              <TriInput langs={TRI3} label={t("acc.title")} value={pro.title} onChange={(v) => updPro({ title: v })} />
+              <TriTextarea langs={TRI3} label={t("acc.bio")} value={pro.bio} onChange={(v) => updPro({ bio: v })} rows={3} />
+
+              {/* التخصصات المرتبطة */}
+              {specChips.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-xs">{t("acc.linkSpecialties")}</Label>
+                  <div className="flex flex-wrap gap-2 rounded-xl border bg-card/40 p-3">
+                    {specChips.map((sp) => {
+                      const checked = pro.specialties.includes(sp._id);
+                      return (
+                        <label
+                          key={sp._id}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all",
+                            checked
+                              ? "border-primary/40 bg-primary/10 text-primary shadow-sm"
+                              : "bg-background text-muted-foreground hover:border-primary/25 hover:text-foreground"
+                          )}
+                        >
+                          <Checkbox checked={checked} onCheckedChange={() => toggleChip("specialties", sp._id)} />
+                          <span className="break-words">{sp.name}</span>
+                          {sp.builtin && <span className="text-[9px] opacity-60" title={t("acc.builtinStar")}>★</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* الخدمات التي يجيدها — الأسعار معروضة للقراءة فقط وتظل بيد الإدارة */}
+              {svcChips.length > 0 && (
+                <div className="space-y-2">
+                  <Label className="text-xs">{t("acc.linkServices")}</Label>
+                  <div className="flex flex-wrap gap-2 rounded-xl border bg-card/40 p-3">
+                    {svcChips.map((sv) => {
+                      const checked = pro.serviceIds.includes(sv._id);
+                      return (
+                        <label
+                          key={sv._id}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition-all",
+                            checked
+                              ? "border-primary/40 bg-primary/10 text-primary shadow-sm"
+                              : "bg-background text-muted-foreground hover:border-primary/25 hover:text-foreground"
+                          )}
+                        >
+                          <Checkbox checked={checked} onCheckedChange={() => toggleChip("serviceIds", sv._id)} />
+                          <span aria-hidden="true">{sv.icon}</span>
+                          <span className="break-words">{sv.name}</span>
+                          <span dir="ltr" className="tabular-nums text-[10px] font-semibold opacity-70">{sv.price} DZD</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">{t("prof.proPricesFixed")}</p>
+                </div>
+              )}
+
+              {/* معلومات استلام المستحقات — تظهر للإدارة حصراً عند الصرف الشهري */}
+              <div className="space-y-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-3.5">
+                <Label className="flex items-center gap-1.5">
+                  <Wallet className="h-4 w-4 text-primary" />
+                  {t("prof.paymentTitle")}
+                </Label>
+                <p className="text-[11.5px] leading-relaxed text-muted-foreground">{t("prof.paymentNote")}</p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">{t("acc.paymentRip")}</Label>
+                    <Input
+                      dir="ltr" inputMode="numeric" maxLength={24}
+                      value={pro.paymentRip}
+                      onChange={(e) => updPro({ paymentRip: e.target.value })}
+                      placeholder="00234567890123456789"
+                      className="h-11 text-start tabular-nums"
+                    />
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">{t("prof.paymentRipHint")}</p>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">{t("acc.paymentCcp")}</Label>
+                    <Input
+                      dir="ltr" maxLength={16}
+                      value={pro.paymentCcp}
+                      onChange={(e) => updPro({ paymentCcp: e.target.value })}
+                      placeholder="0012345678/34"
+                      className="h-11 text-start tabular-nums"
+                    />
+                    <p className="text-[10.5px] leading-relaxed text-muted-foreground">{t("prof.paymentCcpHint")}</p>
+                  </div>
+                </div>
+              </div>
+
+              <Button onClick={savePro} disabled={proBusy} className="h-11 sm:w-44">
+                {proBusy ? t("common.saving") : t("prof.proSave")}
+              </Button>
             </div>
           )}
 

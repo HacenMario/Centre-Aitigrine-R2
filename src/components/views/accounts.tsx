@@ -65,6 +65,9 @@ type Account = {
   allowSelfSchedule?: boolean;
   /** ★ v3.31: أخصائي من خارج المركز — شارة تظهر للإدارة فقط في القائمة وصفحة الأخصائيين */
   isExternal?: boolean;
+  /** ★ v3.34: معلومات استلام المستحقات — تصل للإدارة فقط من الخادم (صرف نهاية الشهر) */
+  paymentRip?: string;
+  paymentCcp?: string;
 };
 
 type SpecialtyRow = { _id: string; ar: string; fr: string; en: string; builtin: boolean };
@@ -291,6 +294,25 @@ export default function Accounts({ navigate }: { navigate: Navigate }) {
                       {(a.age ?? null) !== null ? t("cld.years", { n: a.age as number }) : ""}
                     </span>
                   </Badge>
+                )}
+                {/* ★ v3.34: معلومات استلام المستحقات — سطر للإدارة فقط (RIP/CCP كاملان مع التفاف تلقائي) */}
+                {a.role === "specialist" && isAdmin && (a.paymentRip || a.paymentCcp) && (
+                  <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-primary/15 bg-primary/[0.04] px-3 py-2">
+                    <span className="flex items-center gap-1.5 text-[11px] font-bold text-primary">
+                      <Wallet className="h-3.5 w-3.5 shrink-0" />
+                      {t("acc.paymentAdminLabel")}
+                    </span>
+                    {a.paymentRip && (
+                      <span className="min-w-0 break-all text-[11px] text-muted-foreground" dir="ltr">
+                        RIP: <span className="font-semibold tabular-nums text-foreground">{a.paymentRip}</span>
+                      </span>
+                    )}
+                    {a.paymentCcp && (
+                      <span className="min-w-0 break-all text-[11px] text-muted-foreground" dir="ltr">
+                        CCP: <span className="font-semibold tabular-nums text-foreground">{a.paymentCcp}</span>
+                      </span>
+                    )}
+                  </div>
                 )}
                 {(a.role === "specialist" || a.role === "trainer") && (a.yearsExperience || 0) > 0 && (
                   <span className="text-xs font-bold text-primary">+{a.yearsExperience} {t("spec.years")}</span>
@@ -776,6 +798,39 @@ function AccountForm({
               </span>
               <Switch checked={value?.isExternal === true} onCheckedChange={(v) => upd({ isExternal: v })} />
             </label>
+          )}
+          {/* ★ v3.34: معلومات استلام المستحقات — يملؤها الأخصائي من ملفه، وتصححها الإدارة عند الحاجة (للإدارة فقط) */}
+          {value?.role === "specialist" && !isAssistant && (
+            <div className="space-y-3 rounded-xl border border-primary/15 bg-primary/[0.04] p-3">
+              <Label className="flex items-center gap-1.5">
+                <Wallet className="h-3.5 w-3.5 text-primary" />
+                {t("acc.paymentAdminLabel")}
+              </Label>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("prof.paymentNote")}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("acc.paymentRip")}</Label>
+                  <Input
+                    dir="ltr" inputMode="numeric" maxLength={24}
+                    value={value?.paymentRip || ""}
+                    onChange={(e) => upd({ paymentRip: e.target.value })}
+                    placeholder="00234567890123456789"
+                    className="h-11 text-start tabular-nums"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">{t("acc.paymentCcp")}</Label>
+                  <Input
+                    dir="ltr" maxLength={16}
+                    value={value?.paymentCcp || ""}
+                    onChange={(e) => upd({ paymentCcp: e.target.value })}
+                    placeholder="0012345678/34"
+                    className="h-11 text-start tabular-nums"
+                  />
+                </div>
+              </div>
+              <p className="text-[10.5px] leading-relaxed text-muted-foreground">{t("prof.paymentRipHint")} — {t("prof.paymentCcpHint")}</p>
+            </div>
           )}
         </>
       )}

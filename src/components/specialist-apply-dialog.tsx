@@ -1,10 +1,12 @@
 "use client";
 /**
- * نافذة الترشح للأخصائيين الخارجيين (★ v3.31 — بوابة تسجيل الأخصائيين)
+ * نافذة الترشح للأخصائيين الخارجيين (★ v3.31 — محدثة v3.34)
  * تُفتح من صفحة الأخصائيين للزوار والعملاء:
  * الاسم والهاتف والبريد الاختياري + نوع الخدمة + سنوات الخبرة + اللقب + اللغات
+ * + كلمة المرور التي يختارها المرشّح لحسابه (تُعمّى فوراً — الإدارة لا تراها أبداً)
  * + الشهادات والخبرة (للإدارة حصراً) + نبذة — يصل الطلب للإدارة إشعاراً فورياً
- * الاعتماد ينشئ حساب «أخصائي من خارج المركز» — الشارة نفسها للإدارة فقط
+ * الاعتماد ينشئ حساب «أخصائي من خارج المركز» بنسبة الأجر التي تحددها الإدارة
+ * وكلمة المرور التي اختارها المرشّح — يدخل بها فور الاعتماد بلا كلمات مؤقتة
  */
 import { useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -18,7 +20,7 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useApp } from "@/lib/app-context";
-import { UserPlus, ShieldCheck, Send } from "lucide-react";
+import { UserPlus, ShieldCheck, Send, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 
 const SPECIALTIES = ["psychological", "art_therapy", "both"] as const;
@@ -38,6 +40,8 @@ export default function SpecialistApplyDialog({
   const [years, setYears] = useState("0");
   const [title, setTitle] = useState("");
   const [langs, setLangs] = useState<string[]>(["ar"]);
+  const [pass, setPass] = useState("");
+  const [pass2, setPass2] = useState("");
   const [credentials, setCredentials] = useState("");
   const [bio, setBio] = useState("");
   const [busy, setBusy] = useState(false);
@@ -52,6 +56,14 @@ export default function SpecialistApplyDialog({
       toast.error(t("apl.errRequired"));
       return;
     }
+    if (pass.length < 6) {
+      toast.error(t("apl.errPassword"));
+      return;
+    }
+    if (pass !== pass2) {
+      toast.error(t("apl.errPasswordMismatch"));
+      return;
+    }
     setBusy(true);
     try {
       const r = await fetch("/api/specialist-applications", {
@@ -61,6 +73,7 @@ export default function SpecialistApplyDialog({
           name, phone, email, specialty,
           yearsExperience: Number(years) || 0,
           title, langs, credentials, bio,
+          password: pass,
         }),
       });
       const j = await r.json().catch(() => ({}));
@@ -69,6 +82,7 @@ export default function SpecialistApplyDialog({
         /* تصفير النموذج بعد الإرسال */
         setName(""); setPhone(""); setEmail(""); setSpecialty("psychological");
         setYears("0"); setTitle(""); setLangs(["ar"]); setCredentials(""); setBio("");
+        setPass(""); setPass2("");
         onOpenChange(false);
       } else {
         toast.error(j.error || t("common.error"), { duration: 9000 });
@@ -142,6 +156,31 @@ export default function SpecialistApplyDialog({
                 </label>
               ))}
             </div>
+          </div>
+          {/* ★ v3.34: كلمة المرور يختارها المرشّح — تُعمّى فوراً ولا تراها الإدارة أبداً */}
+          <div className="space-y-1.5 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
+            <Label className="flex items-center gap-1.5">
+              <KeyRound className="h-3.5 w-3.5 text-primary" />
+              {t("apl.passwordTitle")} *
+            </Label>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Input
+                type="password" autoComplete="new-password" maxLength={64}
+                value={pass} onChange={(e) => setPass(e.target.value)}
+                placeholder={t("apl.password")}
+                className="h-11"
+              />
+              <Input
+                type="password" autoComplete="new-password" maxLength={64}
+                value={pass2} onChange={(e) => setPass2(e.target.value)}
+                placeholder={t("apl.passwordConfirm")}
+                className="h-11"
+              />
+            </div>
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
+              {t("apl.passwordNote")}
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label>{t("apl.credentials")} *</Label>

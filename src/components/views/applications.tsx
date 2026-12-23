@@ -1,9 +1,10 @@
 "use client";
 /**
- * طلبات الأخصائيين (★ v3.31) — بوابة ترشح الأخصائيين الخارجيين
- * الطلبات تصل من صفحة الأخصائيين العامة — الإدارة تراجع كل طلب:
- *  اعتماد ← إنشاء حساب أخصائي «من خارج المركز» (شارة للإدارة فقط) بنسبة أجر
- *           وكلمة مرور مؤقتة تُعرض مرة واحدة لنسخها ومشاركتها خارج المنصة
+ * طلبات الأخصائيين (★ v3.31 — محدثة v3.34) — بوابة ترشح الأخصائيين الخارجيين
+ * الطلبات تصل من صفحة الأخصائيين العامة — المرشّح يختار كلمة مروره بنفسه (مُعمّاة،
+ * لا تراها الإدارة أبداً) — الإدارة تراجع كل طلب:
+ *  اعتماد ← إنشاء حساب أخصائي «من خارج المركز» (شارة للإدارة فقط) بنسبة الأجر
+ *           التي تحددها الإدارة — يدخل الأخصائي بكلمة المرور التي اختارها
  *  رفض ← بملاحظة داخلية اختيارية
  * عدّادات حية + تصفية بالحالة + سجل مراجع موثق في سجل التدقيق
  */
@@ -26,8 +27,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  UserPlus, CheckCircle2, XCircle, Percent, Copy, Phone, RefreshCw, Hourglass,
-  CheckCheck, X, Building2, Briefcase, Clock,
+  UserPlus, CheckCircle2, XCircle, Percent, Phone, RefreshCw, Hourglass,
+  CheckCheck, X, Building2, Briefcase, Clock, KeyRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { localeOf } from "@/components/tri-input";
@@ -72,8 +73,8 @@ export default function Applications({ navigate }: { navigate: Navigate }) {
   const [rejectFor, setRejectFor] = useState<AppRow | null>(null);
   const [rejectNote, setRejectNote] = useState("");
   const [busy, setBusy] = useState(false);
-  /* كلمة المرور المؤقتة — تعرض مرة واحدة فقط بعد الاعتماد */
-  const [created, setCreated] = useState<{ name: string; phone: string; password: string } | null>(null);
+  /* ★ v3.34: نجاح الاعتماد — بلا كلمات مرور مؤقتة؛ الأخصائي يدخل بكلمة مروره هو */
+  const [created, setCreated] = useState<{ name: string; phone: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -102,7 +103,7 @@ export default function Applications({ navigate }: { navigate: Navigate }) {
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok) {
-        setCreated({ name: approveFor.name, phone: j.user?.phone || approveFor.phone, password: j.tempPassword || "" });
+        setCreated({ name: approveFor.name, phone: j.user?.phone || approveFor.phone });
         setApproveFor(null);
         setApproveNote("");
         setCommission("30");
@@ -133,16 +134,6 @@ export default function Applications({ navigate }: { navigate: Navigate }) {
       toast.error(t("err.conn"));
     }
     setBusy(false);
-  };
-
-  const copyPassword = async () => {
-    if (!created) return;
-    try {
-      await navigator.clipboard.writeText(created.password);
-      toast.success(t("apps.copied"));
-    } catch {
-      toast.error(t("common.error"));
-    }
   };
 
   const specialtyLabel = (s: string) =>
@@ -332,7 +323,7 @@ export default function Applications({ navigate }: { navigate: Navigate }) {
         </DialogContent>
       </Dialog>
 
-      {/* نافذة نجاح الاعتماد — كلمة المرور المؤقتة تظهر مرة واحدة */}
+      {/* نافذة نجاح الاعتماد — ★ v3.34: بلا كلمة مرور مؤقتة، الأخصائي يدخل بكلمة مروره */}
       <Dialog open={!!created} onOpenChange={(v) => !v && setCreated(null)}>
         <DialogContent className="max-w-sm rounded-3xl">
           <DialogHeader>
@@ -349,15 +340,15 @@ export default function Applications({ navigate }: { navigate: Navigate }) {
                 <p className="flex items-center gap-1.5 text-xs text-muted-foreground" dir="ltr">
                   <Phone className="h-3 w-3" /> {created.phone}
                 </p>
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary/[0.05] p-2.5">
-                  <code className="min-w-0 flex-1 text-center font-black tracking-[0.2em] text-primary" dir="ltr">{created.password}</code>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={copyPassword} aria-label={t("apps.copy")}>
-                    <Copy className="h-4 w-4" />
-                  </Button>
+                <div className="flex items-start gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-2.5">
+                  <KeyRound className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600" />
+                  <p className="text-xs leading-relaxed text-emerald-800 dark:text-emerald-300 break-words">
+                    {t("apps.passOnce")}
+                  </p>
                 </div>
               </div>
-              <p className="rounded-xl border border-amber-500/30 bg-amber-500/[0.06] p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                {t("apps.passOnce")}
+              <p className="rounded-xl border border-sky-500/25 bg-sky-500/[0.06] p-3 text-xs leading-relaxed text-sky-800 dark:text-sky-300">
+                {t("apps.createdSelfHint")}
               </p>
               <Button onClick={() => setCreated(null)} className="h-11 w-full rounded-xl">
                 {t("common.confirm")}

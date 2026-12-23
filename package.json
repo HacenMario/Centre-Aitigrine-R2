@@ -1,6 +1,6 @@
 {
   "name": "ait-tegrine-center",
-  "version": "3.33.1",
+  "version": "3.34.0",
   "private": true,
   "scripts": {
     "dev": "next dev -p 3000",

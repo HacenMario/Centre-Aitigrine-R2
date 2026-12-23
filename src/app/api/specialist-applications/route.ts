@@ -1,14 +1,14 @@
 /**
- * بوابة ترشح الأخصائيين الخارجيين (★ v3.31)
- * POST (عام): تقديم ترشح من صفحة الأخصائيين — يصل الإدارة إشعاراً فورياً
+ * بوابة ترشح الأخصائيين الخارجيين (★ v3.31 — محدثة v3.34)
+ * POST (عام): تقديم ترشح من صفحة الأخصائيين — المرشّح يختار كلمة مرور حسابه بنفسه
+ *   (تُخزَّن مُعمّاة bcrypt فوراً ولا يظهر النص الصريح في أي مكان) — يصل الإدارة إشعاراً فورياً
  * GET (إدارة): ?mode=external-ids → معرفات الأخصائيين «من خارج المركز» (لشارة الإدارة)
- *              بدون mode → قائمة الطلبات (المعلقة أولاً ثم الأحدث)
+ *              بدون mode → قائمة الطلبات (المعلقة أولاً ثم الأحدث) — بلا أي بيانات كلمة المرور
  * PATCH (إدارة): { id, action: approve | reject, commissionRate?, adminNote? }
- *   approve → إنشاء حساب أخصائي «من خارج المركز» بكلمة مرور مؤقتة تُعرض مرة واحدة
- *             لنسخها ومشاركتها خارج المنصة (لا بريد في النظام)، مع إشعار ترحيبي داخل الحساب
+ *   approve → إنشاء حساب أخصائي «من خارج المركز» بنسبة الأجر التي تحددها الإدارة
+ *             وكلمة المرور التي اختارها المرشّح عند التقديم (بلا كلمات مؤقتة)
  */
 import { NextRequest } from "next/server";
-import crypto from "crypto";
 import { ok, fail, handle } from "@/lib/api-helpers";
 import { SpecialistApplication, User } from "@/lib/models";
 import { hashPassword, requireUser, toSafeUser } from "@/lib/auth";
@@ -45,6 +45,10 @@ export async function POST(req: NextRequest) {
     if (name.length < 2) return fail(400, "الاسم الكامل مطلوب");
     if (!phone) return fail(400, "رقم الهاتف غير صحيح — أدخل 9 أرقام على الأقل");
     if (credentials.length < 10) return fail(400, "اذكر شهاداتك وخبرتك باختصار (10 أحرف على الأقل)");
+    /* ★ v3.34: كلمة المرور يختارها المرشّح — تُعمّى فوراً ولا تُخزَّن صريحة أبداً */
+    const password = String(b.password || "");
+    if (password.length < 6) return fail(400, "كلمة المرور 6 أحرف على الأقل — ستدخل بها حسابك بعد الاعتماد مباشرة");
+    const passwordHash = hashPassword(password);
 
     /* لا ترشحين معلقين بنفس الهاتف — يمنع الإغراق ويحفظ ترتيب المراجعة */
     const dup = await SpecialistApplication.findOne({ phone, status: "pending" }).lean();
@@ -60,6 +64,7 @@ export async function POST(req: NextRequest) {
       yearsExperience,
       langs,
       credentials,
+      passwordHash,
       status: "pending",
     });
     const specialtyLabel =
@@ -144,13 +149,15 @@ export async function PATCH(req: NextRequest) {
     /* الاعتماد: إنشاء حساب أخصائي من خارج المركز — التحقق من الهاتف أولاً */
     const phoneTaken = await User.findOne({ phone: app.phone }).lean();
     if (phoneTaken) return fail(409, "رقم الهاتف مستخدم مسبقاً في الحسابات — راجع رقم المرشّح ثم أعتمد الطلب");
+    /* ★ v3.34: كلمة المرور التي اختارها المرشّح عند التقديم (مخزنة معمأة) —
+       الطلبات القديمة السابقة للتحديث بلا كلمة مرور تُرفض برسالة واضحة */
+    if (!app.passwordHash)
+      return fail(400, "هذا الطلب قُدّم قبل تحديث بوابة الترشح (بلا كلمة مرور) — اطلب من المرشّح إعادة التقديم");
     const commissionRate = Math.max(0, Math.min(100, Math.round(Number(b.commissionRate) || 0)));
-    /* كلمة مرور مؤقتة 8 خانات — تُعرض مرة واحدة للإدارة لنسخها ومشاركتها */
-    const tempPassword = crypto.randomBytes(4).toString("hex");
     const u = await User.create({
       name: app.name,
       phone: app.phone,
-      passwordHash: hashPassword(tempPassword),
+      passwordHash: app.passwordHash,
       role: "specialist",
       specialty: app.specialty || "psychological",
       langs: app.langs?.length ? app.langs : ["ar"],
@@ -184,8 +191,8 @@ export async function PATCH(req: NextRequest) {
       `اعتماد + إنشاء حساب أخصائي (نسبة ${commissionRate}%)`,
       id
     );
-    /* إشعار ترحيبي يصل داخل الحساب عند أول دخول — يرشده لإكمال الملف والأوقات */
+    /* إشعار ترحيبي يصل داخل الحساب عند أول دخول — يرشده لإكمال ملفه المهني ومعلومات الاستلام والأوقات */
     notifyUser(String(u._id), applicationApprovedText({ centerName: "مركز أيت تقرين" }), "general", "login:specialist");
-    return ok({ approved: true, user: toSafeUser(u), tempPassword });
+    return ok({ approved: true, user: toSafeUser(u) });
   });
 }

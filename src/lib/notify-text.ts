@@ -878,11 +878,11 @@ export function applicationApprovedText(opts: { centerName: string }): PentaNoti
       es: "Bienvenido al equipo del centro",
     },
     bodies: {
-      ar: `تم اعتماد طلب ترشحك — حسابك كأخصائي في ${centerName} جاهز الآن. سجّل الدخول بكلمة المرور المؤقتة التي شاركتك بها الإدارة، وأكمل ملفك المهني وأوقات استقبالك من «ملفي الشخصي».`,
-      fr: `Votre candidature a été approuvée — votre compte de spécialiste au sein de ${centerName} est prêt. Connectez-vous avec le mot de passe temporaire partagé par l'administration, puis complétez votre profil professionnel et vos horaires depuis « Mon profil ».`,
-      en: `Your application was approved — your specialist account at ${centerName} is ready. Sign in with the temporary password shared by the administration, then complete your professional profile and consultation hours from "My profile".`,
-      tr: `Başvurunuz onaylandı — ${centerName} içindeki uzman hesabınız hazır. Yönetimin paylaştığı geçici şifreyle giriş yapın, ardından «Profilim» bölümünden mesleki profilinizi ve danışma saatlerinizi tamamlayın.`,
-      es: `Su solicitud fue aprobada — su cuenta de especialista en ${centerName} está lista. Inicie sesión con la contraseña temporal compartida por la administración y complete su perfil profesional y sus horarios desde «Mi perfil».`,
+      ar: `تم اعتماد طلب ترشحك — حسابك كأخصائي في ${centerName} جاهز الآن. سجّل الدخول بكلمة المرور التي اخترتها بنفسك عند التقديم، وأكمل ملفك المهني ومعلومات استلام المستحقات وأوقات استقبالك من «ملفي الشخصي».`,
+      fr: `Votre candidature a été approuvée — votre compte de spécialiste au sein de ${centerName} est prêt. Connectez-vous avec le mot de passe que vous avez choisi lors du dépôt, puis complétez votre profil professionnel, vos coordonnées de paiement et vos horaires depuis « Mon profil ».`,
+      en: `Your application was approved — your specialist account at ${centerName} is ready. Sign in with the password you chose when applying, then complete your professional profile, payout details and consultation hours from "My profile".`,
+      tr: `Başvurunuz onaylandı — ${centerName} içindeki uzman hesabınız hazır. Başvuru sırasında seçtiğiniz şifreyle giriş yapın, ardından «Profilim» bölümünden mesleki profilinizi, ödeme bilgilerinizi ve danışma saatlerinizi tamamlayın.`,
+      es: `Su solicitud fue aprobada — su cuenta de especialista en ${centerName} está lista. Inicie sesión con la contraseña que eligió al postularse y complete su perfil profesional, sus datos de pago y sus horarios desde «Mi perfil».`,
     },
   };
 }

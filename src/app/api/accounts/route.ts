@@ -1,21 +1,35 @@
 /**
  * الحسابات — الإدارة فقط تنشئ وتعدّل
- * GET: قائمة (إدارة/مساعد) — POST: إنشاء (إدارة فقط)
+ * GET: قائمة (إدارة/مساعد) — ★ v3.34: بيانات استلام المستحقات (RIP/CCP) للإدارة فقط
+ * POST: إنشاء (إدارة فقط)
  */
 import { NextRequest } from "next/server";
 import { ok, fail, handle } from "@/lib/api-helpers";
 import { User } from "@/lib/models";
-import { hashPassword, requireUser, toSafeUser } from "@/lib/auth";
+import { hashPassword, requireUser, toSafeUser, type SafeUser } from "@/lib/auth";
 
 export async function GET(req: NextRequest) {
   return handle(async () => {
-    await requireUser(["admin", "assistant"]);
+    const me = await requireUser(["admin", "assistant"]);
     const { searchParams } = new URL(req.url);
     const role = searchParams.get("role");
     const q: Record<string, unknown> = {};
     if (role && ["admin", "assistant", "specialist", "trainer", "client"].includes(role)) q.role = role;
     const users = await User.find(q).sort({ createdAt: -1 }).lean();
-    return ok({ users: users.map(toSafeUser) });
+    /* ★ v3.34: RIP/CCP تُسحب للإدارة حصراً — للمساعد بقية بيانات الحساب دون معلومات الدفع */
+    return ok({
+      users: users.map((u) => {
+        const base = toSafeUser(u);
+        if (me.role !== "admin") return base;
+        const doc = u as { paymentRip?: string; paymentCcp?: string };
+        const withPay: SafeUser & { paymentRip: string; paymentCcp: string } = {
+          ...base,
+          paymentRip: doc.paymentRip || "",
+          paymentCcp: doc.paymentCcp || "",
+        };
+        return withPay;
+      }),
+    });
   });
 }
 

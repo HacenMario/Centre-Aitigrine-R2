@@ -4,11 +4,19 @@
 import { NextRequest } from "next/server";
 import { ok, fail, handle } from "@/lib/api-helpers";
 import { Service, Specialty, User } from "@/lib/models";
-import { hashPassword, requireUser, toSafeUser } from "@/lib/auth";
+import { hashPassword, requireUser, toSafeUser, type SafeUser } from "@/lib/auth";
 import { normalizeBloodType } from "@/lib/blood";
+import { normalizeCcp, normalizeRip } from "@/lib/payment";
 import { logAudit } from "@/lib/audit";
 
 type Ctx = { params: Promise<{ id: string }> };
+
+/* ★ v3.34: بيانات استلام المستحقات تُسحب للإدارة فقط — المساعد والبقية بلاها */
+function withPaymentForAdmin(u: unknown, base: SafeUser, isAdmin: boolean) {
+  if (!isAdmin || !u) return base;
+  const doc = u as { paymentRip?: string; paymentCcp?: string };
+  return { ...base, paymentRip: doc.paymentRip || "", paymentCcp: doc.paymentCcp || "" };
+}
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   return handle(async () => {
@@ -169,6 +177,26 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
         $set.isExternal = b.isExternal === true;
       }
     }
+    /* ★ v3.34: معلومات استلام المستحقات (RIP بريدي موب / CCP) — الإدارة يمكنها تصحيحها
+       عند الحاجة؛ على غير الأخصائي — الفراغ يُتجاهل بهدوء والقيمة الفعلية وحدها تُرفض */
+    if (b.paymentRip !== undefined) {
+      const rip = normalizeRip(b.paymentRip);
+      if (rip === null) return fail(400, "رقم RIP غير صحيح — أدخل الأرقام العشرين كاملة (بريدي موب)");
+      if (target.role !== "specialist") {
+        if (rip) return fail(400, "معلومات الاستلام تُضبط لحسابات الأخصائيين فقط");
+      } else {
+        $set.paymentRip = rip;
+      }
+    }
+    if (b.paymentCcp !== undefined) {
+      const ccp = normalizeCcp(b.paymentCcp);
+      if (ccp === null) return fail(400, "رقم CCP غير صحيح — أدخل رقم الحساب والمفتاح (مثال: 0012345678/34)");
+      if (target.role !== "specialist") {
+        if (ccp) return fail(400, "معلومات الاستلام تُضبط لحسابات الأخصائيين فقط");
+      } else {
+        $set.paymentCcp = ccp;
+      }
+    }
     /* ★ v3.24.2: تاريخ الميلاد الكامل — للإدارة على حسابات العملاء (نفس نمط التسامح) */
     if (b.birthDate !== undefined) {
       const bd = String(b.birthDate || "").trim();
@@ -213,13 +241,15 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     }
     if (typeof b.active === "boolean") $set.active = b.active;
 
-    if (!Object.keys($set).length && !Object.keys($unset).length)
-      return ok({ user: toSafeUser(await User.findById(id).lean()) });
+    if (!Object.keys($set).length && !Object.keys($unset).length) {
+      const cur = await User.findById(id).lean();
+      return ok({ user: cur ? withPaymentForAdmin(cur, toSafeUser(cur), me.role === "admin") : null });
+    }
 
     const update: Record<string, unknown> = Object.keys($unset).length ? { $set, $unset } : { $set };
     const u = await User.findByIdAndUpdate(id, update, { new: true }).lean();
     await logAudit({ _id: me._id, name: me.name, role: me.role }, "accounts.update", `حساب: ${String(b.name || target.phone || id)}`, Object.keys($set).concat(Object.keys($unset).map((k) => `-${k}`)).join(", ") || "تعديل", id);
-    return ok({ user: u ? toSafeUser(u) : null });
+    return ok({ user: u ? withPaymentForAdmin(u, toSafeUser(u), me.role === "admin") : null });
   });
 }
 

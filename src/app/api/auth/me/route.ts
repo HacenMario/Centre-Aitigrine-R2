@@ -1,14 +1,25 @@
-/** GET: بياناتي — PATCH: تعديل الملف الشخصي وتغيير كلمة المرور */
+/** GET: بياناتي — PATCH: تعديل الملف الشخصي وتغيير كلمة المرور
+ * ★ v3.34: صلاحية كاملة للأخصائي على ملفه المهني (كل ما يخصه كما في نافذة تعديل الإدارة)
+ *   بلا أي حقول تسعير (النسبة/نظام الأجر/الراتب حصراً للإدارة ليظل مقيّداً بأسعار المركز)
+ *   + معلومات استلام المستحقات RIP/CCP يملؤها بنفسه وتظهر للإدارة فقط */
 import { NextRequest } from "next/server";
 import { ok, fail, handle } from "@/lib/api-helpers";
-import { User } from "@/lib/models";
-import { hashPassword, requireUser, toSafeUser, verifyPassword } from "@/lib/auth";
+import { Service, Specialty, User } from "@/lib/models";
+import { hashPassword, requireUser, toSafeUser, verifyPassword, type SafeUser } from "@/lib/auth";
 import { normalizeBloodType } from "@/lib/blood";
+import { normalizeCcp, normalizeRip } from "@/lib/payment";
+
+/* ★ v3.34: بيانات الاستلام الخاصة تُسحب لنفس المستخدم فقط (وللإدارة من مسار الحسابات) */
+function withOwnPayment(u: unknown, base: SafeUser) {
+  const doc = u as { paymentRip?: string; paymentCcp?: string } | null;
+  if (!doc) return base;
+  return { ...base, paymentRip: doc.paymentRip || "", paymentCcp: doc.paymentCcp || "" };
+}
 
 export async function GET() {
   return handle(async () => {
     const u = await requireUser();
-    return ok({ user: toSafeUser(u) });
+    return ok({ user: withOwnPayment(u, toSafeUser(u)) });
   });
 }
 
@@ -16,10 +27,20 @@ export async function PATCH(req: NextRequest) {
   return handle(async () => {
     const me = await requireUser();
     const body = await req.json().catch(() => ({}));
-    const { oldPass, newPass, name, bio, title, langs, photoBase64, phone, bloodType, birthDate, age, gender } = body;
+    const { oldPass, newPass, name, bio, bioFr, bioEn, title, titleFr, titleEn, langs, photoBase64, phone, bloodType, birthDate, age, gender } = body;
+    const {
+      specialty, yearsExperience, specialties, serviceIds,
+      paymentRip, paymentCcp,
+      commissionRate, payModel, salaryAmount, /* أسماء محجوزة — تُرفض صراحة أدناه */
+    } = body as Record<string, unknown>;
 
     const $set: Record<string, unknown> = {};
     const $unset: Record<string, string> = {};
+
+    /* ★ v3.34: حاجز التسعير الصريح — أي محاولة ذاتية لتعديل النسبة/نظام الأجر/الراتب تُرفض
+       مهما كانت القيمة (النموذج الذاتي لا يرسلها أصلاً) — التسعير حصراً للإدارة من حساباته */
+    if (commissionRate !== undefined || payModel !== undefined || salaryAmount !== undefined)
+      return fail(403, "التسعير (النسبة/نظام الأجر/الراتب) من صلاحيات إدارة المركز فقط");
 
     if (oldPass !== undefined || newPass !== undefined) {
       if (!oldPass || !newPass) return fail(400, "أدخل كلمة المرور الحالية والجديدة");
@@ -33,6 +54,52 @@ export async function PATCH(req: NextRequest) {
     if (Array.isArray(langs)) $set.langs = langs.map(String);
     if (typeof photoBase64 === "string" && photoBase64) $set.photoBase64 = photoBase64;
     else if (photoBase64 === "") $unset.photoBase64 = "";
+
+    /* ★ v3.34: الملف المهني الكامل ذاتياً — للأخصائي (والمكوّن في اللقب والنبذة المترجمتين
+       كما في نافذة الإدارة) — بلا أي حقول تسعير أو صلاحيات إدارية */
+    if (me.role === "specialist" || me.role === "trainer") {
+      if (titleFr !== undefined) $set.titleFr = String(titleFr);
+      if (titleEn !== undefined) $set.titleEn = String(titleEn);
+      if (bioFr !== undefined) $set.bioFr = String(bioFr);
+      if (bioEn !== undefined) $set.bioEn = String(bioEn);
+      if (yearsExperience !== undefined)
+        $set.yearsExperience = Math.max(0, Math.min(70, Math.round(Number(yearsExperience) || 0)));
+    }
+    if (me.role === "specialist") {
+      /* نوع الخدمة الإكلينيكي */
+      if (specialty !== undefined) {
+        if (!["psychological", "art_therapy", "both"].includes(String(specialty)))
+          return fail(400, "نوع الخدمة غير صحيح");
+        $set.specialty = String(specialty);
+      }
+      /* التخصصات المرتبطة — تحقق من وجودها ثم نجمع (منطق نافذة الإدارة نفسه) */
+      if (specialties !== undefined) {
+        const ids = Array.isArray(specialties) ? (specialties as unknown[]).map(String).filter(Boolean) : [];
+        const valid = ids.length
+          ? await Specialty.find({ _id: { $in: ids } }).select("_id").lean<{ _id: unknown }[]>()
+          : [];
+        $set.specialties = valid.map((s) => String(s._id));
+      }
+      /* الخدمات التي يجيدها — تحقق من وجودها ثم نجمع (الأسعار تبقى بيد الإدارة) */
+      if (serviceIds !== undefined) {
+        const ids = Array.isArray(serviceIds) ? (serviceIds as unknown[]).map(String).filter(Boolean) : [];
+        const valid = ids.length
+          ? await Service.find({ _id: { $in: ids } }).select("_id").lean<{ _id: unknown }[]>()
+          : [];
+        $set.serviceIds = valid.map((s) => String(s._id));
+      }
+      /* معلومات استلام المستحقات — يملؤها بنفسه وتظهر للإدارة فقط عند صرف المستحقات */
+      if (paymentRip !== undefined) {
+        const rip = normalizeRip(paymentRip);
+        if (rip === null) return fail(400, "رقم RIP غير صحيح — أدخل الأرقام العشرين كاملة (بريدي موب)");
+        $set.paymentRip = rip;
+      }
+      if (paymentCcp !== undefined) {
+        const ccp = normalizeCcp(paymentCcp);
+        if (ccp === null) return fail(400, "رقم CCP غير صحيح — أدخل رقم الحساب والمفتاح (مثال: 0012345678/34)");
+        $set.paymentCcp = ccp;
+      }
+    }
 
     /* ★ v3.10: حفظ رقم الهاتف الحقيقي — يلزم حسابات Google (بدل الصيغة الداخلية g-<sub>)
        تحقق شامل: أرقام فقط 9-15 مع تطبيع المسافات + فحص التفرد (الهاتف فريد في القاعدة) */
@@ -96,6 +163,6 @@ export async function PATCH(req: NextRequest) {
       Object.keys($unset).length ? { $set, $unset } : { $set },
       { new: true }
     ).lean();
-    return ok({ user: u ? toSafeUser(u) : toSafeUser(me) });
+    return ok({ user: u ? withOwnPayment(u, toSafeUser(u)) : withOwnPayment(me, toSafeUser(me)) });
   });
 }
