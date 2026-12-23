@@ -214,9 +214,17 @@ export default function Appointments({ navigate }: { navigate: Navigate }) {
     });
   }, [appts, statusF, query]);
 
-  /* ترقيم الصفحات الاحترافي — قوائم المواعيد طويلة */
-  useEffect(() => { setPage(1); }, [appts.length, statusF, query]);
+  /* ترقيم الصفحات الاحترافي — قوائم المواعيد طويلة
+   * ★ v3.33.0: ثبات الصفحة بعد أي تحديث — كانت الإعادة للصفحة الأولى تُطلق عند
+   *   تغيّر طول القائمة، فأي تحديث حالة أو إلغاء أو حذف كان يعيد المستخدم
+   *   للصفحة الأولى رغماً عنه. الآن الإعادة تحدث فقط عند تغيير الفلاتر
+   *   (الحالة/البحث)، وتحديثات البيانات تحفظ صفحة المستخدم كما هي،
+   *   وعند تقليص القائمة يثبت على آخر صفحة صالحة لا على الأولى. */
+  useEffect(() => { setPage(1); }, [statusF, query]);
   const pageCount = Math.max(1, Math.ceil(filteredAppts.length / PAGE_SIZE));
+  useEffect(() => {
+    if (page > pageCount) setPage(pageCount);
+  }, [page, pageCount]);
   const pageAppts = filteredAppts.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   /* ★ v3.6: قادم من إشعار — تمييز الموعد المقصود والتمرير إليه:

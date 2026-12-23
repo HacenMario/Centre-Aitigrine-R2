@@ -35,12 +35,12 @@ import { NextResponse } from "next/server";
 import { fail, handle, ok } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
-import { mediaBucket } from "@/lib/media-store";
+import { listMedia, mediaBucket, openMedia } from "@/lib/media-store";
 import { ZipArchive } from "archiver";
 /* EJSON من bson مباشرة — mongodb v7 لم يعد يعيد تصديره */
 import { EJSON } from "bson";
 import { GridFSBucket, ObjectId, type Db } from "mongodb";
-import { PassThrough } from "stream";
+import { PassThrough, Readable } from "stream";
 
 export const runtime = "nodejs";
 export const maxDuration = 300;
@@ -119,7 +119,7 @@ export async function POST() {
 
     const up = bucket.openUploadStream(filename, {
       contentType: "application/zip",
-      metadata: { createdBy: String(me._id), createdAt: now.toISOString(), app: "aitigrine", version: "3.32.1", format: "full-lossless" },
+      metadata: { createdBy: String(me._id), createdAt: now.toISOString(), app: "aitigrine", version: "3.33.0", format: "full-lossless" },
     });
     const finished = new Promise<void>((resolve, reject) => {
       up.on("finish", () => resolve());
@@ -153,21 +153,22 @@ export async function POST() {
       return fail(500, "فشل تصدير مجموعات قاعدة البيانات — " + String((buildError as Error)?.message || buildError));
     }
 
-    /* 2) وسائط GridFS → الملفات الأصلية كما هي + فهرس — فشل أي ملف = فشل النسخة كلها (لا صمت بلا نقصان) */
+    /* 2) وسائط التخزين (R2 + GridFS مدمجتين — v3.33.0) → الملفات الأصلية كما هي + فهرس
+       فشل أي ملف = فشل النسخة كلها (لا صمت بلا نقصان) */
     let mediaCount = 0;
     let mediaBytes = 0;
     try {
-      const mBucket = await mediaBucket();
-      const files = await mBucket.find({}).toArray();
-      mediaCount = files.length;
-      mediaBytes = files.reduce((s, f) => s + (f.length || 0), 0);
-      for (const f of files) {
-        const node = mBucket.openDownloadStreamByName(f.filename);
+      const mediaRows = await listMedia();
+      mediaCount = mediaRows.length;
+      mediaBytes = mediaRows.reduce((s, f) => s + (f.size || 0), 0);
+      for (const f of mediaRows) {
+        const web = await openMedia(f.name);
+        const node = Readable.fromWeb(web as unknown as import("stream/web").ReadableStream);
         node.on("error", (e: Error) => { buildError = buildError || e; });
-        archive.append(node, { name: `backup/media/${f.filename}` });
+        archive.append(node, { name: `backup/media/${f.name}` });
       }
       archive.append(
-        JSON.stringify(files.map((f) => ({ filename: f.filename, size: f.length, contentType: f.contentType, uploadedAt: f.uploadDate })), null, 2),
+        JSON.stringify(mediaRows.map((f) => ({ filename: f.name, size: f.size, contentType: f.contentType, uploadedAt: f.date })), null, 2),
         { name: "backup/media/index.json" }
       );
     } catch (e) {
@@ -180,7 +181,7 @@ export async function POST() {
         {
           format: "aitigrine-full-backup-2",
           center: "Centre Aitigrine",
-          version: "3.32.1",
+          version: "3.33.0",
           createdAt: now.toISOString(),
           database: db.databaseName,
           collections: manifestCollections.sort((a, b) => a.name.localeCompare(b.name)),
@@ -200,8 +201,8 @@ export async function POST() {
         "المحتويات:",
         "- backup/database/<المجموعة>.ejson — كل مجموعة بمصفوفة EJSON صارمة تحفظ أنواع BSON",
         "  (ObjectId والتواريخ والبيانات الثنائية) كما هي حرفياً — بلا أي فقد،",
-        "  وتشمل وسائط GridFS كاملة (media.files وmedia.chunks).",
-        "- backup/media/ — الملفات الأصلية للاستخراج المباشر + index.json.",
+        "  وتشمل ما بقي من وسائط GridFS (media.files وmedia.chunks) كما هي.",
+        "- backup/media/ — كل وسائط التخزين (R2 + GridFS) أصلية للاستخراج المباشر + index.json.",
         "- backup/manifest.json — أعداد مستندات كل مجموعة: قارنها بأعداد Atlas للتحقق من الاكتمال.",
         "",
         "الاستعادة: داخل مجلد المشروع نفّذ",
