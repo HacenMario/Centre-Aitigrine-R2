@@ -42,6 +42,7 @@ import { toast } from "sonner";
 import { TriInput, TriTextarea, triFrom, flattenTri, pickTri, TRI3 } from "@/components/tri-input";
 import FullImage from "@/components/full-image";
 import PdfFlipbook from "@/components/pdf-flipbook";
+import { uploadPdfToMedia } from "@/lib/upload-chunked";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
@@ -745,7 +746,9 @@ function EbookEditor({ ebook, onChange, onDone }: { ebook: Partial<Ebook> | null
   const [busy, setBusy] = useState(false);
   const [full, setFull] = useState<Partial<Ebook> | null>(ebook);
   /* ★ v3.25: رفع ملف PDF إلى GridFS — القارئ التفاعلي يقرأه داخل الموقع
-     ★ v3.32: رفع بلا حد للحجم + نسبة تقدّم حيّة عبر XHR — الكتب الضخمة لم تعد تبدو معلّقة */
+     ★ v3.32.2: رفع ذكي يتجاوز حد جسم الطلب في الاستضافة (~4.5MB) — الملف الكبير
+     يُقسَّم قطعاً 3MB ويرفع طلباً طلباً ثم يُجمَّع تدفّقياً: كل PDF ينجح أياً كان حجمه
+     مع نسبة تقدّم حيّة واستئناف القطع الناقصة تلقائياً */
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfPct, setPdfPct] = useState<number | null>(null);
   const pdfInputRef = useRef<HTMLInputElement | null>(null);
@@ -753,29 +756,18 @@ function EbookEditor({ ebook, onChange, onDone }: { ebook: Partial<Ebook> | null
   const pickPdf = (f: File) => {
     setPdfBusy(true);
     setPdfPct(0);
-    const fd = new FormData();
-    fd.append("file", f);
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/media");
-    xhr.upload.onprogress = (ev: ProgressEvent) => {
-      if (ev.lengthComputable) setPdfPct(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
-    };
-    xhr.onload = () => {
-      let j: { url?: string; error?: string } | null = null;
-      try { j = JSON.parse(xhr.responseText); } catch {}
-      if (xhr.status >= 200 && xhr.status < 300 && j?.url) {
-        upd({ pdfUrl: String(j.url) });
+    uploadPdfToMedia(f, (pct) => setPdfPct(pct))
+      .then((url) => {
+        upd({ pdfUrl: url });
         toast.success(t("eb.pdfUploaded"));
-      } else toast.error(j?.error || t("common.error"), { duration: 6000 });
-      setPdfBusy(false);
-      setPdfPct(null);
-    };
-    xhr.onerror = () => {
-      toast.error(t("err.conn"));
-      setPdfBusy(false);
-      setPdfPct(null);
-    };
-    xhr.send(fd);
+      })
+      .catch((err: unknown) => {
+        toast.error((err as Error)?.message || t("common.error"), { duration: 6000 });
+      })
+      .finally(() => {
+        setPdfBusy(false);
+        setPdfPct(null);
+      });
   };
 
   /* ★ v3.20: تعديل كتاب موجود = جلب كامل أولاً (القائمة خالية من blocks عمداً) */

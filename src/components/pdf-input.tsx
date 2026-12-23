@@ -10,8 +10,7 @@ import { FileText, Loader2, X, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "@/lib/app-context";
 import { cn } from "@/lib/utils";
-
-const PDF_MAX = 100 * 1024 * 1024; /* نفس حد الخادم */
+import { uploadPdfToMedia } from "@/lib/upload-chunked";
 
 export default function PdfInput({
   value,
@@ -43,24 +42,14 @@ export default function PdfInput({
       toast.error(t("pdf.only"));
       return;
     }
-    if (f.size > PDF_MAX) {
-      toast.error(t("pdf.tooBig"));
-      return;
-    }
+    /* ★ v3.32.2: بلا حد للحجم — الرفع الذكي يقسّم الملفات الكبيرة تلقائياً */
     setBusy(true);
     try {
-      const fd = new FormData();
-      fd.append("file", f);
-      const r = await fetch("/api/media", { method: "POST", body: fd });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j.url) {
-        onChange(String(j.url));
-        toast.success(t("pdf.uploaded"));
-      } else {
-        toast.error(j.error || t("common.error"));
-      }
-    } catch {
-      toast.error(t("common.error"));
+      const url = await uploadPdfToMedia(f);
+      onChange(url);
+      toast.success(t("pdf.uploaded"));
+    } catch (err) {
+      toast.error((err as Error)?.message || t("common.error"));
     }
     setBusy(false);
     if (ref.current) ref.current.value = "";
