@@ -158,6 +158,8 @@ export type MediaFileRow = {
   size: number;
   contentType: string;
   date: string; // ISO
+  /** مكان التخزين الفعلي — "r2" سحابي (لا يستهلك قاعدة البيانات) أو "gridfs" داخل MongoDB */
+  source: "r2" | "gridfs";
 };
 
 /**
@@ -173,7 +175,7 @@ export async function listMedia(): Promise<MediaFileRow[]> {
       for (const r of await r2List()) {
         if (r.name.startsWith(CHUNK_PREFIX)) continue;
         seen.add(r.name);
-        rows.push({ name: r.name, size: r.size, contentType: r.contentType, date: r.date });
+        rows.push({ name: r.name, size: r.size, contentType: r.contentType, date: r.date, source: "r2" });
       }
     } catch (e) {
       console.error("R2 list failed — GridFS only:", (e as Error)?.message);
@@ -189,10 +191,41 @@ export async function listMedia(): Promise<MediaFileRow[]> {
       size: f.length || 0,
       contentType: f.contentType || "",
       date: f.uploadDate ? new Date(f.uploadDate).toISOString() : "",
+      source: "gridfs",
     });
   }
   rows.sort((a, b) => b.size - a.size);
   return rows;
+}
+
+/**
+ * ★ v3.33.1: ترحيل ملف قديم من GridFS إلى R2 — لتحرير مساحة قاعدة البيانات.
+ * ينسخ الملف الأصلي من GridFS إلى R2، يتحقق من تطابق الحجم بالبايت، وفقط بعد
+ * نجاح التحقق يحذف نسخة GridFS — الروابط والاستخدام لا تتغير إطلاقاً
+ * (openMedia يقرأ R2 أولاً تلقائياً).
+ * يعيد البايتات المحررة من القاعدة، أو null إن لم توجد نسخة GridFS أصلاً.
+ */
+export async function migrateMediaToR2(name: string): Promise<{ freed: number; copied: boolean } | null> {
+  if (!r2Configured()) throw new Error("R2 غير مهيأ — أضف متغيرات البيئة أولاً");
+  const bucket = await mediaBucket();
+  const files = await bucket.find({ filename: name }).toArray();
+  if (!files.length) return null;
+  /* النسخة الأحدث uploadDate هي المرجع (منطق openDownloadStreamByName نفسه) */
+  const latest = files
+    .slice()
+    .sort((a, b) => new Date(b.uploadDate as Date).getTime() - new Date(a.uploadDate as Date).getTime())[0];
+  const size = latest.length || 0;
+  const contentType = latest.contentType || "application/octet-stream";
+  await r2PutStream(name, bucket.openDownloadStreamByName(name), contentType);
+  const meta = await r2Head(name);
+  if (!meta || (size > 0 && meta.size !== size))
+    throw new Error("تعذر التحقق من النسخة في R2 — لن يُحذف شيء من قاعدة البيانات");
+  let freed = 0;
+  for (const f of files) {
+    freed += f.length || 0;
+    try { await bucket.delete(f._id); } catch {}
+  }
+  return { freed, copied: true };
 }
 
 /**

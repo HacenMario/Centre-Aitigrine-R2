@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   HardDrive, Trash2, ShieldCheck, ShieldAlert, Image as ImageIcon, Film,
-  FileText, Search, Loader2, RefreshCw, Eraser, FileQuestion,
+  FileText, Search, Loader2, RefreshCw, Eraser, FileQuestion, CloudUpload,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,8 @@ type MediaRow = {
   date: string;
   usage: string[];
   used: boolean;
+  /* ★ v3.33.1: مكان التخزين الفعلي — r2 سحابياً أو gridfs داخل قاعدة البيانات */
+  source?: "r2" | "gridfs";
 };
 type MediaStats = {
   count: number;
@@ -70,6 +72,8 @@ export default function MediaManager() {
   const { t, lang } = useApp();
   const [rows, setRows] = useState<MediaRow[] | null>(null);
   const [stats, setStats] = useState<MediaStats | null>(null);
+  /* ★ v3.33.1: هل تخزين R2 مفعّل؟ — يظهر زر ترحيل وسائط القاعدة القديمة إليه */
+  const [r2Enabled, setR2Enabled] = useState(false);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState("");
   const [confirmDel, setConfirmDel] = useState<MediaRow | null>(null);
@@ -81,6 +85,7 @@ export default function MediaManager() {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) { toast.error(j.error || t("common.error")); setRows([]); return; }
       setRows(j.files || []);
+      setR2Enabled(Boolean(j.r2));
       setStats(j.stats || null);
     } catch {
       toast.error(t("err.conn"));
@@ -128,6 +133,33 @@ export default function MediaManager() {
       toast.error(t("err.conn"));
     }
     setBusy("");
+  };
+
+  /* ★ v3.33.1: ترحيل وسائط القاعدة القديمة إلى R2 — ملفاً ملفاً بالترتيب
+     (كل ملف يُنسخ إلى R2 ويُتحقق منه ثم تُحذف نسخة القاعدة — الروابط لا تتغير) */
+  const migrateToR2 = async () => {
+    const targets = (rows || []).filter((r) => r.source === "gridfs");
+    if (!targets.length || busy.startsWith("migrate")) return;
+    let freed = 0;
+    let failed = 0;
+    for (let i = 0; i < targets.length; i++) {
+      setBusy(`migrate:${i + 1}/${targets.length}`);
+      try {
+        const r = await fetch("/api/media/migrate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: targets[i].name }),
+        });
+        const j = await r.json().catch(() => ({} as { error?: string; freed?: number }));
+        if (r.ok) freed += Number(j.freed || 0);
+        else failed++;
+      } catch {
+        failed++;
+      }
+    }
+    setBusy("");
+    toast.success(`${t("media.migrateDone")} ${human(freed)}${failed ? ` — ×${failed}` : ""}`);
+    load();
   };
 
   const filtered = useMemo(() => {
@@ -200,6 +232,23 @@ export default function MediaManager() {
               ? `${t("media.cleanup")} (${orphans.length} — ${human(orphans.reduce((s, r) => s + r.size, 0))})`
               : t("media.cleanup")}
           </Button>
+
+          {/* ★ v3.33.1: نقل وسائط القاعدة القديمة إلى R2 — يحرر مساحة MongoDB */}
+          {r2Enabled && (rows || []).some((r) => r.source === "gridfs") && (
+            <Button
+              className="w-full gap-2 rounded-2xl"
+              variant="outline"
+              disabled={busy.startsWith("migrate") || !rows}
+              onClick={migrateToR2}
+            >
+              {busy.startsWith("migrate") ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
+              {busy.startsWith("migrate")
+                ? `${t("media.migrateR2")} — ${busy.slice(8)}`
+                : `${t("media.migrateR2")} (${(rows || []).filter((r) => r.source === "gridfs").length} — ${human(
+                    (rows || []).filter((r) => r.source === "gridfs").reduce((s, r) => s + r.size, 0)
+                  )})`}
+            </Button>
+          )}
         </CardContent>
       </Card>
 
@@ -245,6 +294,13 @@ export default function MediaManager() {
                     <div className="flex flex-wrap items-center gap-1.5 mt-1">
                       <Badge variant="outline" dir="ltr" className="tabular-nums text-[10px]">{human(row.size)}</Badge>
                       <Badge variant="outline" className="text-[10px]">{dateFmt(row.date)}</Badge>
+                      {/* ★ v3.33.1: مكان التخزين — R2 سحابياً بلا استهلاك قاعدة البيانات */}
+                      {row.source === "r2" && (
+                        <Badge variant="outline" className="text-[10px] border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" dir="ltr">R2</Badge>
+                      )}
+                      {row.source === "gridfs" && (
+                        <Badge variant="outline" className="text-[10px] border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-400">{t("media.srcAtlas")}</Badge>
+                      )}
                       {row.used ? (
                         row.usage.map((k) => (
                           <Badge key={k} className="text-[10px] border-sky-500/20 bg-sky-500/10 text-sky-700 dark:text-sky-400" variant="outline">

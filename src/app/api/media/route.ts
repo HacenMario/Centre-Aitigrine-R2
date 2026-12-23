@@ -14,6 +14,7 @@ import { NextRequest } from "next/server";
 import { ok, fail, handle } from "@/lib/api-helpers";
 import { requireUser } from "@/lib/auth";
 import { putMedia, putMediaStream, listMedia } from "@/lib/media-store";
+import { r2Configured } from "@/lib/r2";
 import { scanMediaUsage, type MediaUsageKind } from "@/lib/media-usage";
 import crypto from "crypto";
 
@@ -74,6 +75,8 @@ export async function GET() {
     const orphans = rows.filter((r) => !r.used);
     return ok({
       files: rows,
+      /* ★ v3.33.1: هل تخزين R2 مفعّل؟ + مصدر كل ملف (r2/gridfs) — لعرض مكان التخزين وزر الترحيل */
+      r2: r2Configured(),
       stats: {
         count: rows.length,
         total,
