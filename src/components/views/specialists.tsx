@@ -120,6 +120,25 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
       </div>
       <p className="leading-relaxed text-muted-foreground">{t("spec.sub")}</p>
 
+      {/* ★ v3.35: بطاقة الترشح في أعلى الصفحة (وسط) — أول ما يراه الزوار والعملاء قبل البطاقات */}
+      {(!me || me.role === "client") && (
+        <Card className="mx-auto w-full max-w-2xl rounded-3xl border-dashed border-primary/30 bg-primary/[0.03]">
+          <CardContent className="flex flex-col items-center gap-3 p-5 text-center sm:flex-row sm:text-start">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <UserPlus className="h-6 w-6" />
+            </span>
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="font-black break-words">{t("spec.applyTitle")}</p>
+              <p className="text-[13px] leading-relaxed text-muted-foreground">{t("spec.applySub")}</p>
+            </div>
+            <Button onClick={() => setApplyOpen(true)} className="shrink-0 gap-2 rounded-xl shadow-md shadow-primary/20">
+              <UserPlus className="h-4 w-4" />
+              {t("spec.applyCta")}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {loading ? (
         <CardsSkeleton />
       ) : specs.length === 0 ? (
@@ -254,25 +273,6 @@ export default function Specialists({ navigate }: { navigate?: (v: "appointments
         </div>
         <Pagination page={page} pageCount={Math.max(1, Math.ceil(specs.length / SPEC_PAGE_SIZE))} onPage={setPage} total={specs.length} pageSize={SPEC_PAGE_SIZE} />
         </>
-      )}
-
-      {/* ★ v3.31: بطاقة الترشح — بوابة تسجيل الأخصائيين الخارجيين (للزوار والعملاء) */}
-      {(!me || me.role === "client") && (
-        <Card className="rounded-3xl border-dashed border-primary/30 bg-primary/[0.03]">
-          <CardContent className="flex flex-col items-center gap-3 p-6 text-center sm:flex-row sm:text-start">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-              <UserPlus className="h-6 w-6" />
-            </span>
-            <div className="min-w-0 flex-1 space-y-1">
-              <p className="font-black">{t("spec.applyTitle")}</p>
-              <p className="text-[13px] leading-relaxed text-muted-foreground">{t("spec.applySub")}</p>
-            </div>
-            <Button onClick={() => setApplyOpen(true)} className="shrink-0 gap-2 rounded-xl shadow-md shadow-primary/20">
-              <UserPlus className="h-4 w-4" />
-              {t("spec.applyCta")}
-            </Button>
-          </CardContent>
-        </Card>
       )}
 
       {ratingFor && (

@@ -261,7 +261,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       const l = localStorage.getItem("ait_lang") as Lang | null;
       if (l && ["ar", "fr", "en", "tr", "es"].includes(l)) setLangState(l);
-      const f = parseFloat(localStorage.getItem("ait_font") || "1");
+      /* ★ v3.35: المستوى الثاني لحجم الخط هو الافتراضي للموقع — ولكل مستخدم تغييره
+         (A-/A+) فيُحفظ آخر قرار في جهازه ويُستعاد عند كل زيارة */
+      const f = parseFloat(localStorage.getItem("ait_font") || "1.1");
       if (f >= 0.8 && f <= 1.4) setFontScale(f);
     } catch {}
     /* ★ v3.8: دخول Google — العودة من الموافقة تحمل التوكن في الرابط ?gtoken=...

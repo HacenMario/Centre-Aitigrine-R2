@@ -943,3 +943,22 @@ img, video, iframe {
 @media (prefers-reduced-motion: reduce) {
   .ait-ad-bounce { animation: none; -webkit-animation: none; }
 }
+
+/* ═══════════ ★ v3.35: نبض الحجز الفائت — إطار أحمر مع bounce بطيء مريح للعين ═══════════
+   سرعة مناسبة (2.4 ثانية للدورة) لتنبيه الطاقم لمعالجة الحجز الفائت دون إزعاج */
+@keyframes ait-overdue-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@-webkit-keyframes ait-overdue-bounce {
+  0%, 100% { -webkit-transform: translateY(0); }
+  50% { -webkit-transform: translateY(-6px); }
+}
+.animate-overdue {
+  animation: ait-overdue-bounce 2.4s ease-in-out infinite;
+  -webkit-animation: ait-overdue-bounce 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-overdue { animation: none; -webkit-animation: none; }
+}

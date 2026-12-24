@@ -43,6 +43,17 @@ export default function NotificationsBell() {
   const [open, setOpen] = useState(false);
   /* v3.6: تأكيد نقرتين لحذف كل الإشعارات */
   const [confirmDelete, setConfirmDelete] = useState(false);
+  /* ★ v3.35: حالة إشعارات الجهاز — بعد نجاح التفعيل يتحول الزر إلى «الإشعارات مفعلة»
+     غير قابل للضغط (الإذن ممنوح على هذا الجهاز)، ويُستعاد تلقائياً في كل زيارة */
+  const [pushOn, setPushOn] = useState(false);
+
+  useEffect(() => {
+    try {
+      setPushOn(typeof Notification !== "undefined" && Notification.permission === "granted");
+    } catch {
+      setPushOn(false);
+    }
+  }, [open]);
 
   const load = useCallback(async () => {
     if (!me) return;
@@ -236,10 +247,22 @@ export default function NotificationsBell() {
           )}
         </div>
         <div className="border-t p-3">
-          <Button variant="outline" size="sm" onClick={enablePush} className="w-full gap-2">
-            <MonitorSmartphone className="h-4 w-4" />
-            {t("header.enablePush")}
-          </Button>
+          {/* ★ v3.35: بعد نجاح التفعيل — «الإشعارات مفعلة» ولا تُضغط مرة أخرى */}
+          {pushOn ? (
+            <Button variant="ghost" size="sm" disabled className="w-full gap-2 text-emerald-600 dark:text-emerald-400">
+              <BellRing className="h-4 w-4" />
+              {t("header.pushEnabled")}
+            </Button>
+          ) : (
+            <Button
+              variant="outline" size="sm"
+              onClick={async () => { const okk = await enablePush(); if (okk) setPushOn(true); }}
+              className="w-full gap-2"
+            >
+              <MonitorSmartphone className="h-4 w-4" />
+              {t("header.enablePush")}
+            </Button>
+          )}
         </div>
       </DropdownMenuContent>
     </DropdownMenu>

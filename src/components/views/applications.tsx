@@ -46,6 +46,9 @@ type AppRow = {
   yearsExperience: number;
   langs: string[];
   credentials: string;
+  /** ★ v3.35: صورة المرشّح + صور إثبات الشهادات — للإدارة فقط */
+  photoBase64?: string;
+  proofImages?: string[];
   status: "pending" | "approved" | "rejected";
   reviewedByName: string;
   reviewedAt: string | null;
@@ -232,6 +235,29 @@ export default function Applications({ navigate }: { navigate: Navigate }) {
                   <div className="rounded-xl border bg-card/60 p-3">
                     <p className="text-[11px] font-black text-primary">{t("apl.credentials")}</p>
                     <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground whitespace-pre-line break-words">{r.credentials}</p>
+                  </div>
+                )}
+                {/* ★ v3.35: صورة المرشّح وصور إثبات الشهادات — تراها الإدارة فقط هنا */}
+                {(r.photoBase64 || (r.proofImages || []).length > 0) && (
+                  <div className="flex flex-wrap items-start gap-3 rounded-xl border bg-card/60 p-3">
+                    {r.photoBase64 && (
+                      <div className="space-y-1 text-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={r.photoBase64} alt={r.name} className="h-20 w-20 rounded-full border object-cover" />
+                        <p className="text-[10px] font-bold text-muted-foreground">{t("apl.photo")}</p>
+                      </div>
+                    )}
+                    {(r.proofImages || []).length > 0 && (
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <p className="text-[11px] font-black text-primary">{t("apl.proofTitle")}</p>
+                        <div className="flex flex-wrap gap-2">
+                          {r.proofImages.map((img: string, i: number) => (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img key={i} src={img} alt={`${t("apl.proofTitle")} ${i + 1}`} className="h-20 w-20 rounded-lg border object-cover" />
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
                 {r.bio && <p className="text-[12.5px] leading-relaxed text-muted-foreground break-words">{r.bio}</p>}

@@ -16,10 +16,13 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
   FileSpreadsheet, DatabaseBackup, Ticket, ScrollText, Download, Plus, Trash2,
-  Loader2, RefreshCw, Search, ShieldCheck, Percent, Coins, UsersRound, CalendarClock, ReceiptText,
+  Loader2, RefreshCw, Search, ShieldCheck, Percent, Coins, UsersRound, CalendarClock, ReceiptText, Stethoscope,
 } from "lucide-react";
 import { toast } from "sonner";
 import { localeOf } from "@/components/tri-input";
@@ -182,6 +185,8 @@ function DataTools() {
 /* ═══════════ 3: الكوبونات ═══════════ */
 type Coupon = {
   _id: string; code: string; kind: "percent" | "fixed"; value: number;
+  /** ★ v3.35: قصر الكوبون على جلسات أخصائي محدد */
+  specialistId?: string; specialistName?: string;
   description: string; maxUses: number; usedCount: number;
   expiresAt: string | null; minPrice: number; active: boolean; expired?: boolean;
 };
@@ -191,7 +196,9 @@ function CouponsManager() {
   const [items, setItems] = useState<Coupon[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [draft, setDraft] = useState({ code: "", kind: "percent", value: "", description: "", maxUses: "", expiresAt: "", minPrice: "" });
+  /* ★ v3.35: قصر الكوبون على جلسات أخصائي محدد — اختياري (الفراغ = عام لكل الأخصائيين) */
+  const [specRows, setSpecRows] = useState<{ _id: string; name: string }[]>([]);
+  const [draft, setDraft] = useState({ code: "", kind: "percent", value: "", description: "", maxUses: "", expiresAt: "", minPrice: "", specialistId: "" });
 
   const load = useCallback(async () => {
     try {
@@ -200,6 +207,15 @@ function CouponsManager() {
     } catch {}
   }, []);
   useEffect(() => { load(); }, [load]);
+  /* قائمة الأخصائيين للاختيار — الأسماء المعروضة في دليل الأخصائيين */
+  useEffect(() => {
+    (async () => {
+      try {
+        const r = await fetch("/api/specialists", { cache: "no-store" });
+        if (r.ok) setSpecRows(((await r.json()).specialists || []).map((s: { _id: string; name: string }) => ({ _id: s._id, name: s.name })));
+      } catch {}
+    })();
+  }, []);
 
   const create = async () => {
     if (!draft.code.trim() || !draft.value) {
@@ -219,13 +235,15 @@ function CouponsManager() {
           maxUses: Number(draft.maxUses) || 0,
           minPrice: Number(draft.minPrice) || 0,
           expiresAt: draft.expiresAt || null,
+          /* ★ v3.35: الأخصائي المحدد — يصل الكوبون لجلساته وحده */
+          specialistId: draft.specialistId || "",
         }),
       });
       const j = await r.json().catch(() => ({}));
       if (r.ok) {
         toast.success(t("tools.couponCreated"));
         setAdding(false);
-        setDraft({ code: "", kind: "percent", value: "", description: "", maxUses: "", expiresAt: "", minPrice: "" });
+        setDraft({ code: "", kind: "percent", value: "", description: "", maxUses: "", expiresAt: "", minPrice: "", specialistId: "" });
         load();
       } else {
         toast.error(j.error || t("common.error"));
@@ -288,12 +306,17 @@ function CouponsManager() {
                 </span>
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className="font-black tracking-widest ltr:font-mono" dir="ltr">{c.code}</p>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground break-words">
                     {fmtValue(c)}
                     {c.description ? ` — ${c.description}` : ""}
                     {c.maxUses > 0 ? ` · ${t("tools.uses")}: ${c.usedCount}/${c.maxUses}` : c.usedCount > 0 ? ` · ${t("tools.uses")}: ${c.usedCount}` : ""}
                     {c.expiresAt ? ` · ${t("tools.until")} ${new Date(c.expiresAt).toLocaleDateString(localeOf(lang))}` : ""}
                   </p>
+                  {/* ★ v3.35: شارة قصر الكوبون — جلسات أخصائي محدد أو عام */}
+                  <Badge variant="outline" className={cn("w-fit gap-1 rounded-full text-[10px]", c.specialistId ? "border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-400" : "border-border bg-muted/40 text-muted-foreground")}>
+                    <Stethoscope className="h-3 w-3" />
+                    {c.specialistId && c.specialistName ? t("tools.couponOnlyFor", { name: c.specialistName }) : t("tools.couponAllSpecs")}
+                  </Badge>
                 </div>
                 {c.expired ? (
                   <Badge variant="outline" className="rounded-full border-red-300 text-red-600 text-[10px]">{t("tools.expired")}</Badge>
@@ -349,6 +372,25 @@ function CouponsManager() {
             <div className="space-y-1.5">
               <Label>{t("tools.couponDesc")}</Label>
               <Input value={draft.description} onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))} placeholder={t("common.optional")} />
+            </div>
+            {/* ★ v3.35: قصر الكوبون على جلسات أخصائي محدد — عرض خاص لزبائنه هو فقط */}
+            <div className="space-y-1.5">
+              <Label className="flex items-center gap-1.5">
+                <Stethoscope className="h-3.5 w-3.5 text-primary" />
+                {t("tools.couponSpec")}
+              </Label>
+              <Select value={draft.specialistId || "all"} onValueChange={(v) => setDraft((d) => ({ ...d, specialistId: v === "all" ? "" : v }))}>
+                <SelectTrigger className="h-11" aria-label={t("tools.couponSpec")}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("tools.couponAllSpecs")}</SelectItem>
+                  {specRows.map((s) => (
+                    <SelectItem key={s._id} value={s._id}>
+                      <span className="break-words">{s.name}</span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-[11px] leading-relaxed text-muted-foreground">{t("tools.couponSpecHint")}</p>
             </div>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">

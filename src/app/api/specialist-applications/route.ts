@@ -45,6 +45,17 @@ export async function POST(req: NextRequest) {
     if (name.length < 2) return fail(400, "الاسم الكامل مطلوب");
     if (!phone) return fail(400, "رقم الهاتف غير صحيح — أدخل 9 أرقام على الأقل");
     if (credentials.length < 10) return fail(400, "اذكر شهاداتك وخبرتك باختصار (10 أحرف على الأقل)");
+    /* ★ v3.35: الصورة الشخصية وصورة إثبات الشهادة إلزاميتان — يكتمل ملف الأخصائي فور
+       الاعتماد دون أن تُكمل الإدارة شيئاً في حسابه */
+    const photoBase64 = typeof b.photoBase64 === "string" && b.photoBase64.startsWith("data:image/") ? b.photoBase64 : "";
+    const proofImages = Array.isArray(b.proofImages)
+      ? b.proofImages.filter((p: unknown) => typeof p === "string" && p.startsWith("data:image/")).slice(0, 3)
+      : [];
+    if (!photoBase64) return fail(400, "ارفع صورتك الشخصية — تظهر في ملفك المهني للزوار");
+    if (!proofImages.length) return fail(400, "ارفع صورة إثبات واحدة على الأقل لشهادتك أو خبرتك — تراها الإدارة فقط");
+    for (const p of [photoBase64, ...proofImages]) {
+      if (p.length > 1600000) return fail(413, "إحدى الصور كبيرة جداً — اختر صورة أصغر وأعد المحاولة");
+    }
     /* ★ v3.34: كلمة المرور يختارها المرشّح — تُعمّى فوراً ولا تُخزَّن صريحة أبداً */
     const password = String(b.password || "");
     if (password.length < 6) return fail(400, "كلمة المرور 6 أحرف على الأقل — ستدخل بها حسابك بعد الاعتماد مباشرة");
@@ -64,6 +75,10 @@ export async function POST(req: NextRequest) {
       yearsExperience,
       langs,
       credentials,
+      /* ★ v3.35: الصورة الشخصية وصور إثبات الشهادة من نافذة الترشح —
+         الاعتماد ينسخ الصورة إلى الحساب فلا تُكمل الإدارة الملف يدوياً */
+      photoBase64: typeof b.photoBase64 === "string" ? b.photoBase64.slice(0, 1600000) : "",
+      proofImages: proofImages.map((p: string) => p.slice(0, 1600000)),
       passwordHash,
       status: "pending",
     });
@@ -105,6 +120,9 @@ export async function GET(req: NextRequest) {
         yearsExperience: r.yearsExperience ?? 0,
         langs: r.langs || ["ar"],
         credentials: r.credentials || "",
+        /* ★ v3.35: الصورة الشخصية وصور إثبات الشهادة — للإدارة فقط عند المراجعة */
+        photoBase64: r.photoBase64 || "",
+        proofImages: Array.isArray(r.proofImages) ? r.proofImages : [],
         status: r.status || "pending",
         reviewedByName: r.reviewedByName || "",
         reviewedAt: r.reviewedAt || null,
@@ -168,6 +186,8 @@ export async function PATCH(req: NextRequest) {
       bioFr: "",
       bioEn: "",
       yearsExperience: app.yearsExperience ?? 0,
+      /* ★ v3.35: الصورة الشخصية من الترشح — الحساب يولد مكتمل الأطقم بلا تدخل إداري */
+      photoBase64: app.photoBase64 || "",
       commissionRate,
       payModel: "commission",
       serviceIds: [],
@@ -192,7 +212,7 @@ export async function PATCH(req: NextRequest) {
       id
     );
     /* إشعار ترحيبي يصل داخل الحساب عند أول دخول — يرشده لإكمال ملفه المهني ومعلومات الاستلام والأوقات */
-    notifyUser(String(u._id), applicationApprovedText({ centerName: "مركز أيت تقرين" }), "general", "login:specialist");
+    notifyUser(String(u._id), applicationApprovedText({ centerName: "مركز آيت تقرين" }), "general", "login:specialist");
     return ok({ approved: true, user: toSafeUser(u) });
   });
 }

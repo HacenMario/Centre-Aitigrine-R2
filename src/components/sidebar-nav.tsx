@@ -90,6 +90,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   HandHeart,
   FileStack,
   CircleUserRound,
+  UserRound,
   Brain,
   KeyRound,
   UserPlus,

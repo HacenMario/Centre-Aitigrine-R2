@@ -67,6 +67,9 @@ export const ROLE_IMPORTANT: Record<Exclude<Role, "guest">, ViewKey[]> = {
 
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", label: "nav.home", icon: "Home", roles: ["guest", "admin", "assistant", "specialist", "trainer", "client"] },
+  /* ★ v3.35: ملفي الشخصي — بند في الشريط الجانبي لكل الأدوار، وفي مقدمة الصفحات المهمة
+     للأخصائي والمكوّن (الطلب: الوصول السريع لتعديل الملف المهني ومعلومات الاستلام) */
+  { key: "profile", label: "nav.profile", icon: "UserRound", roles: ["admin", "assistant", "specialist", "trainer", "client"] },
   /* المواعيد: للإدارة والأخصائي والعميل — المكوّن لا يستقبل مواعيد أصلاً (★ v3.11) */
   { key: "appointments", label: "nav.appointments", icon: "CalendarClock", roles: ["admin", "assistant", "specialist", "client"] },
   /* ★ v3.23: أرباح الأخصائي — مستحقاته الشهرية حسب نسبته من الجلسات المنتهية */

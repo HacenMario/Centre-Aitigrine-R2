@@ -147,6 +147,9 @@ export async function POST(req: NextRequest) {
       const basePrice = Math.max(0, Number(b.price) || 0);
       if (Number(c.minPrice) > 0 && basePrice < Number(c.minPrice))
         return fail(422, `هذا الكوبون يتطلب سعراً لا يقل عن ${Number(c.minPrice)} دج`);
+      /* ★ v3.35: كوبون خاص بجلسات أخصائي — يعمل فقط إن كان هو الأخصائي المختار عند الحجز */
+      if (c.specialistId && String(c.specialistId) !== String(specialistId))
+        return fail(403, "هذا الكوبون مخصص لجلسات أخصائي محدد — اختر الأخصائي الصحيح عند الحجز");
       const raw = c.kind === "percent" ? Math.round((basePrice * Number(c.value)) / 100) : Number(c.value);
       discount = Math.max(0, Math.min(raw, basePrice));
       await Coupon.findByIdAndUpdate(c._id, { $inc: { usedCount: 1 } });

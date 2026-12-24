@@ -28,7 +28,7 @@ import { cn } from "@/lib/utils";
 import type { Navigate } from "@/lib/nav";
 
 export default function Profile({ navigate }: { navigate: Navigate }) {
-  const { t, me, setMe, setHidden } = useApp();
+  const { t, lang, me, setMe, setHidden } = useApp();
   const [name, setName] = useState(me?.name || "");
   const [oldPass, setOldPass] = useState("");
   const [newPass, setNewPass] = useState("");
@@ -128,19 +128,29 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
     paymentCcp: string;
   };
   const isSpec = me?.role === "specialist";
-  const [pro, setPro] = useState<ProState>(() => ({
-    phone: isSpec ? me?.phone || "" : "",
-    photoBase64: isSpec ? me?.photoBase64 || "" : "",
-    specialty: isSpec ? String(me?.specialty || "psychological") : "psychological",
-    yearsExperience: isSpec ? me?.yearsExperience ?? 0 : 0,
-    title: triFrom(me as unknown as Record<string, unknown>, "title"),
-    bio: triFrom(me as unknown as Record<string, unknown>, "bio"),
-    langs: isSpec ? me?.langs || ["ar"] : ["ar"],
-    specialties: isSpec ? (me?.specialties || []).map(String) : [],
-    serviceIds: isSpec ? (me?.serviceIds || []).map(String) : [],
-    paymentRip: isSpec ? String((me as unknown as { paymentRip?: string })?.paymentRip || "") : "",
-    paymentCcp: isSpec ? String((me as unknown as { paymentCcp?: string })?.paymentCcp || "") : "",
-  }));
+  /* ★ v3.35: بناء الحالة من الجلسة — مُستدعاة من التهيئة ومن كل تحديث لـ me حتى تبقى
+     معلومات الاستلام (RIP/CCP) وكل بيانات الملف ظاهرة محفوظة بعد إعادة الدخول أو المزامنة */
+  const proFromMe = (m: typeof me): ProState => ({
+    phone: m?.role === "specialist" ? m.phone || "" : "",
+    photoBase64: m?.role === "specialist" ? m.photoBase64 || "" : "",
+    specialty: m?.role === "specialist" ? String(m.specialty || "psychological") : "psychological",
+    yearsExperience: m?.role === "specialist" ? m.yearsExperience ?? 0 : 0,
+    title: triFrom(m as unknown as Record<string, unknown>, "title"),
+    bio: triFrom(m as unknown as Record<string, unknown>, "bio"),
+    langs: m?.role === "specialist" ? m?.langs || ["ar"] : ["ar"],
+    specialties: m?.role === "specialist" ? (m?.specialties || []).map(String) : [],
+    serviceIds: m?.role === "specialist" ? (m?.serviceIds || []).map(String) : [],
+    paymentRip: m?.role === "specialist" ? String((m as unknown as { paymentRip?: string })?.paymentRip || "") : "",
+    paymentCcp: m?.role === "specialist" ? String((m as unknown as { paymentCcp?: string })?.paymentCcp || "") : "",
+  });
+  const [pro, setPro] = useState<ProState>(() => proFromMe(me));
+  /* ★ v3.35: مزامنة فورية مع الجلسة — /api/auth/me يصل محدثاً بعد الإقلاع (بها RIP/CCP
+     المخزنة) فتظهر القيم المحفوظة؛ ما كتبه الأخصائي قبل الحفظ لا يُفقد (proDirty) */
+  const [proDirty, setProDirty] = useState(false);
+  useEffect(() => {
+    if (me?.role === "specialist" && !proDirty) setPro(proFromMe(me));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
   const [proBusy, setProBusy] = useState(false);
   /* التخصصات المرجعية + خدمات المركز (للاختيار — الأسعار معروضة للقراءة فقط) */
   type SpecChip = { _id: string; name: string; builtin?: boolean };
@@ -158,10 +168,12 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
         ]);
         const sj = await sr.json().catch(() => ({}));
         const vj = await vr.json().catch(() => ({}));
+        /* ★ v3.35: إصلاح الأسماء غير المفهومة — واجهة API تعيد حقول مسطحة ar/fr/en/tr/es
+           (لا كائن name) — كانت الشارات تعرض معرفات Mongo الخام بدل اسم التخصص */
         setSpecChips(
-          (sj.specialties || []).map((s: { _id: string; name: { ar?: string }; builtin?: boolean }) => ({
+          (sj.specialties || []).map((s: { _id: string; ar?: string; fr?: string; en?: string; builtin?: boolean }) => ({
             _id: s._id,
-            name: s.name?.ar || s._id,
+            name: (lang === "fr" ? s.fr : lang === "en" ? s.en : "") || s.ar || s._id,
             builtin: s.builtin,
           }))
         );
@@ -176,9 +188,9 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
       } catch {}
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isSpec]);
+  }, [isSpec, lang]);
 
-  const updPro = (patch: Partial<ProState>) => setPro((p) => ({ ...p, ...patch }));
+  const updPro = (patch: Partial<ProState>) => { setProDirty(true); setPro((p) => ({ ...p, ...patch })); };
   const toggleProLang = (k: string) => {
     const next = pro.langs.includes(k) ? pro.langs.filter((x) => x !== k) : [...pro.langs, k];
     updPro({ langs: next.length ? next : ["ar"] });
@@ -208,7 +220,7 @@ export default function Profile({ navigate }: { navigate: Navigate }) {
         }),
       });
       const j = await r.json().catch(() => ({}));
-      if (r.ok) { setMe(j.user); toast.success(t("toast.profileSaved")); }
+      if (r.ok) { setMe(j.user); setProDirty(false); setPro(proFromMe(j.user)); toast.success(t("toast.profileSaved")); }
       else toast.error(j.error || t("common.error"), { duration: 9000 });
     } catch {
       toast.error(t("err.conn"));

@@ -29,7 +29,7 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { CalendarClock, Plus, Trash2, CheckCircle2, XCircle, CircleCheckBig, Info, UserRound, UserRoundCog, Star, Banknote, Coins, CalendarPlus, FileDown, Tag, Phone, ListFilter, CalendarDays, Cake } from "lucide-react";
+import { CalendarClock, Plus, Trash2, CheckCircle2, XCircle, CircleCheckBig, Info, UserRound, UserRoundCog, Star, Banknote, Coins, CalendarPlus, FileDown, Tag, Phone, ListFilter, CalendarDays, Cake, AlarmClock } from "lucide-react";
 import { SmartSearch, Chip } from "@/components/smart-search";
 import { toast } from "sonner";
 import RatingsDialog from "@/components/ratings-dialog";
@@ -65,6 +65,21 @@ const DAYS_BY_LANG: Record<string, string[]> = {
 function todayStr() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** ★ v3.35: تاريخ اليوم بتوقيت الجزائر — معيار واحد للحجوزات الفائتة مع الخادم */
+function todayDZ() {
+  try {
+    return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Algiers" }).format(new Date());
+  } catch {
+    return todayStr();
+  }
+}
+
+/* ★ v3.35: حجز فائت = تاريخه مضى (من يوم بعد الموعد) وحالته لم تُصرف بعد —
+   يظهر بإطار أحمر مع نبض بطيء لينتبه الطاقم ويعالجه (منتهٍ/ملغى) في وقته */
+function isOverdueAppt(a: { date: string; status: string }): boolean {
+  return (a.status === "pending" || a.status === "confirmed") && String(a.date) < todayDZ();
 }
 
 /* ★ v3.8: إضافة الموعد للتقويم — قائمة: Google Calendar + ملف iCal */
@@ -191,8 +206,13 @@ export default function Appointments({ navigate }: { navigate: Navigate }) {
       const j = await r.json();
       setAppts(j.appointments || []);
     } catch {}
+    /* ★ v3.35: مسح الحجوزات الفائتة — للإدارة والمساعد فقط: تُعلَّم الجديدة ويصل
+       إشعار مجمّع واحد لحساب كل منهما لمعالجتها إلى منتهٍ أو ملغى في وقتها */
+    if (me?.role === "admin" || me?.role === "assistant") {
+      fetch("/api/appointments/overdue", { cache: "no-store" }).catch(() => {});
+    }
     setLoading(false);
-  }, []);
+  }, [me]);
 
   useEffect(() => {
     if (me) load();
@@ -340,7 +360,9 @@ export default function Appointments({ navigate }: { navigate: Navigate }) {
               id={`apt-${a._id}`}
               className={cn(
                 "rounded-2xl shadow-sm hover:shadow-md transition-shadow",
-                viewId === a._id && "ring-2 ring-primary bg-primary/[0.04] shadow-lg shadow-primary/10"
+                viewId === a._id && "ring-2 ring-primary bg-primary/[0.04] shadow-lg shadow-primary/10",
+                /* ★ v3.35: الحجز الفائت — إطار أحمر مع نبض بطيء (غير مزعج) ينبه لمعالجته */
+                isOverdueAppt(a) && "border-destructive/60 ring-1 ring-destructive/40 bg-destructive/[0.03] animate-overdue"
               )}
             >
               {/* ★ v3.9.0: بطاقة عمودية — صف المعلومات ثم شريط أزرار بعرض كامل
@@ -459,6 +481,13 @@ export default function Appointments({ navigate }: { navigate: Navigate }) {
                 {/* شريط الحالة والأزرار — بعرض كامل تحت المعلومات، يلتف بشكل منظم */}
                 <div className="flex items-center gap-2 flex-wrap w-full">
                   {statusBadge(a.status, t)}
+                  {/* ★ v3.35: شارة الحجز الفائت — مرئية بجوار الحالة لكل الطاقم */}
+                  {isOverdueAppt(a) && (
+                    <Badge variant="outline" className="gap-1 border-destructive/40 bg-destructive/10 text-destructive">
+                      <AlarmClock className="h-3 w-3" />
+                      {t("appt.overdue")}
+                    </Badge>
+                  )}
                   {/* أزرار الحالة */}
                   {me.role === "client" && a.status === "pending" && (
                     <Button size="sm" variant="outline" className="gap-1.5 text-rose-600 border-rose-200 hover:bg-rose-50 hover:text-rose-700"
@@ -774,7 +803,7 @@ function BookingDialog({ open, onClose, presetSpecId }: { open: boolean; onClose
     setCouponBusy(true);
     setCouponErr("");
     try {
-      const r = await fetch(`/api/coupons?validate=${encodeURIComponent(code)}&price=${basePrice}`);
+      const r = await fetch(`/api/coupons?validate=${encodeURIComponent(code)}&price=${basePrice}&specialistId=${encodeURIComponent(specId || "")}`);
       const j = await r.json().catch(() => ({}));
       if (r.ok && j.coupon) {
         setCouponInfo({ code: j.coupon.code, discount: j.coupon.discount || 0 });

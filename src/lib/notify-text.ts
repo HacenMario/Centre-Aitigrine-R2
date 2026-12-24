@@ -866,9 +866,13 @@ export function applicationReceivedText(opts: { name: string; specialtyLabel: st
   };
 }
 
-/* ─────────── ★ v3.31: بوابة الترشح — اعتماد الطلب (للحساب الجديد) ─────────── */
-export function applicationApprovedText(opts: { centerName: string }): PentaNotification {
-  const { centerName } = opts;
+/* ─────────── ★ v3.31: بوابة الترشح — اعتماد الطلب (للحساب الجديد) ───────────
+ * ★ v3.35: اسم المركز يُترجم حسب لغة كل إشعار — «مركز آيت تقرين» بالعربية
+ * ويظل Aitigrine في الفرنسية والإنجليزية والتركية والإسبانية */
+export function applicationApprovedText(opts?: { centerName?: string }): PentaNotification {
+  const centerNameAr = opts?.centerName || "مركز آيت تقرين";
+  const centerName = (lang: "ar" | "fr" | "en" | "tr" | "es") =>
+    lang === "ar" ? centerNameAr : "Aitigrine";
   return {
     titles: {
       ar: "مرحباً بك في فريق المركز",
@@ -878,11 +882,32 @@ export function applicationApprovedText(opts: { centerName: string }): PentaNoti
       es: "Bienvenido al equipo del centro",
     },
     bodies: {
-      ar: `تم اعتماد طلب ترشحك — حسابك كأخصائي في ${centerName} جاهز الآن. سجّل الدخول بكلمة المرور التي اخترتها بنفسك عند التقديم، وأكمل ملفك المهني ومعلومات استلام المستحقات وأوقات استقبالك من «ملفي الشخصي».`,
-      fr: `Votre candidature a été approuvée — votre compte de spécialiste au sein de ${centerName} est prêt. Connectez-vous avec le mot de passe que vous avez choisi lors du dépôt, puis complétez votre profil professionnel, vos coordonnées de paiement et vos horaires depuis « Mon profil ».`,
-      en: `Your application was approved — your specialist account at ${centerName} is ready. Sign in with the password you chose when applying, then complete your professional profile, payout details and consultation hours from "My profile".`,
-      tr: `Başvurunuz onaylandı — ${centerName} içindeki uzman hesabınız hazır. Başvuru sırasında seçtiğiniz şifreyle giriş yapın, ardından «Profilim» bölümünden mesleki profilinizi, ödeme bilgilerinizi ve danışma saatlerinizi tamamlayın.`,
-      es: `Su solicitud fue aprobada — su cuenta de especialista en ${centerName} está lista. Inicie sesión con la contraseña que eligió al postularse y complete su perfil profesional, sus datos de pago y sus horarios desde «Mi perfil».`,
+      ar: `تم اعتماد طلب ترشحك — حسابك كأخصائي في ${centerName("ar")} جاهز الآن. سجّل الدخول بكلمة المرور التي اخترتها بنفسك عند التقديم، وأكمل ملفك المهني ومعلومات استلام المستحقات وأوقات استقبالك من «ملفي الشخصي».`,
+      fr: `Votre candidature a été approuvée — votre compte de spécialiste au sein de ${centerName("fr")} est prêt. Connectez-vous avec le mot de passe que vous avez choisi lors du dépôt, puis complétez votre profil professionnel, vos coordonnées de paiement et vos horaires depuis « Mon profil ».`,
+      en: `Your application was approved — your specialist account at ${centerName("en")} is ready. Sign in with the password you chose when applying, then complete your professional profile, payout details and consultation hours from "My profile".`,
+      tr: `Başvurunuz onaylandı — ${centerName("tr")} içindeki uzman hesabınız hazır. Başvuru sırasında seçtiğiniz şifreyle giriş yapın, ardından «Profilim» bölümünden mesleki profilinizi, ödeme bilgilerinizi ve danışma saatlerinizi tamamlayın.`,
+      es: `Su solicitud fue aprobada — su cuenta de especialista en ${centerName("es")} está lista. Inicie sesión con la contraseña que eligió al postularse y complete su perfil profesional, sus datos de pago y sus horarios desde «Mi perfil».`,
+    },
+  };
+}
+
+/* ─────────── ★ v3.35: حجوزات فائتة بحاجة لمعالجة — للإدارة والمساعد حصراً ─────────── */
+export function overdueAppointmentsText(opts: { count: number }): PentaNotification {
+  const { count } = opts;
+  return {
+    titles: {
+      ar: `حجوزات فائتة بحاجة لمعالجة (${count})`,
+      fr: `Rendez-vous dépassés à traiter (${count})`,
+      en: `Missed appointments to process (${count})`,
+      tr: `İşlenmesi gereken geçmiş randevular (${count})`,
+      es: `Citas pasadas por procesar (${count})`,
+    },
+    bodies: {
+      ar: `${count} حجزاً فائتاً لم تُصرف حالته بعد إلى «منتهٍ» أو «ملغى» — عالجها من صفحة المواعيد في الوقت المناسب حتى لا تتراكم.`,
+      fr: `${count} rendez-vous dépassés sont encore « en attente » ou « confirmés » — traitez-les depuis la page des rendez-vous afin qu'ils ne s'accumulent pas.`,
+      en: `${count} missed appointment(s) are still "pending" or "confirmed" — process them from the appointments page before they pile up.`,
+      tr: `${count} geçmiş randevu hâlâ «beklemede» veya «onaylı» — birikmemeleri için randevular sayfasından işleyin.`,
+      es: `${count} cita(s) pasada(s) siguen «pendiente(s)» o «confirmada(s)» — procéselas desde la página de citas para que no se acumulen.`,
     },
   };
 }

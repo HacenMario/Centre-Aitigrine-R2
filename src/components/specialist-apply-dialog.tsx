@@ -19,8 +19,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
+import ImageInput from "@/components/image-input";
 import { useApp } from "@/lib/app-context";
-import { UserPlus, ShieldCheck, Send, KeyRound } from "lucide-react";
+import { UserPlus, ShieldCheck, Send, KeyRound, Plus, X, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 
 const SPECIALTIES = ["psychological", "art_therapy", "both"] as const;
@@ -40,6 +41,10 @@ export default function SpecialistApplyDialog({
   const [years, setYears] = useState("0");
   const [title, setTitle] = useState("");
   const [langs, setLangs] = useState<string[]>(["ar"]);
+  /* ★ v3.35: ملف ترشح مكتمل — صورة شخصية (تنسخ لحسابه فور الاعتماد) وصور إثبات
+     الشهادة/الخبرة (حتى 3 — تراها الإدارة فقط) فلا تُكمل الإدارة شيئاً في الحساب */
+  const [photo, setPhoto] = useState("");
+  const [proofs, setProofs] = useState<string[]>([]);
   const [pass, setPass] = useState("");
   const [pass2, setPass2] = useState("");
   const [credentials, setCredentials] = useState("");
@@ -50,10 +55,23 @@ export default function SpecialistApplyDialog({
     const next = langs.includes(l) ? langs.filter((x) => x !== l) : [...langs, l];
     setLangs(next.length ? next : ["ar"]);
   };
+  const addProof = (img: string) => {
+    if (!img) return;
+    setProofs((p) => (p.length >= 3 ? p : [...p, img]));
+  };
+  const removeProof = (i: number) => setProofs((p) => p.filter((_, idx) => idx !== i));
 
   const submit = async () => {
     if (name.trim().length < 2 || phone.trim().length < 9 || credentials.trim().length < 10) {
       toast.error(t("apl.errRequired"));
+      return;
+    }
+    if (!photo) {
+      toast.error(t("apl.errPhoto"));
+      return;
+    }
+    if (!proofs.length) {
+      toast.error(t("apl.errProof"));
       return;
     }
     if (pass.length < 6) {
@@ -73,6 +91,8 @@ export default function SpecialistApplyDialog({
           name, phone, email, specialty,
           yearsExperience: Number(years) || 0,
           title, langs, credentials, bio,
+          photoBase64: photo,
+          proofImages: proofs,
           password: pass,
         }),
       });
@@ -82,6 +102,7 @@ export default function SpecialistApplyDialog({
         /* تصفير النموذج بعد الإرسال */
         setName(""); setPhone(""); setEmail(""); setSpecialty("psychological");
         setYears("0"); setTitle(""); setLangs(["ar"]); setCredentials(""); setBio("");
+        setPhoto(""); setProofs([]);
         setPass(""); setPass2("");
         onOpenChange(false);
       } else {
@@ -156,6 +177,48 @@ export default function SpecialistApplyDialog({
                 </label>
               ))}
             </div>
+          </div>
+          {/* ★ v3.35: الصورة الشخصية — إلزامية وتنسخ إلى حسابه فور الاعتماد */}
+          <div className="space-y-1.5">
+            <Label>{t("apl.photo")} *</Label>
+            <ImageInput
+              value={photo}
+              onChange={setPhoto}
+              label={t("apl.photo")}
+              maxWidth={500}
+            />
+            <p className="text-[11px] leading-relaxed text-muted-foreground">{t("apl.photoHint")}</p>
+          </div>
+          {/* ★ v3.35: صور إثبات الشهادة/الخبرة — صورة واحدة على الأقل (حتى 3) للإدارة فقط */}
+          <div className="space-y-2">
+            <Label className="flex items-center gap-1.5">
+              <ImageIcon className="h-3.5 w-3.5 text-primary" />
+              {t("apl.proofTitle")} *
+            </Label>
+            {proofs.map((img, i) => (
+              <div key={i} className="flex items-center gap-2 rounded-xl border bg-card/50 p-2">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={img} alt={`${t("apl.proofTitle")} ${i + 1}`} className="h-14 w-14 shrink-0 rounded-lg border object-cover" />
+                <p className="min-w-0 flex-1 text-xs text-muted-foreground break-words">
+                  {t("apl.proofItem")} {i + 1}
+                </p>
+                <Button
+                  type="button" size="icon" variant="ghost"
+                  className="h-8 w-8 shrink-0 text-destructive hover:text-destructive"
+                  onClick={() => removeProof(i)}
+                  aria-label={t("common.delete")}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ))}
+            {proofs.length < 3 && (
+              <ImageInput value="" onChange={addProof} label={proofs.length ? t("apl.proofAdd") : t("apl.proofUpload")} maxWidth={900} />
+            )}
+            <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 mt-0.5 text-primary" />
+              {t("apl.proofHint")}
+            </p>
           </div>
           {/* ★ v3.34: كلمة المرور يختارها المرشّح — تُعمّى فوراً ولا تراها الإدارة أبداً */}
           <div className="space-y-1.5 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">

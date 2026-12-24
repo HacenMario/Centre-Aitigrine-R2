@@ -140,8 +140,8 @@ function Shell() {
         <Header onMenu={() => setNavOpen(true)} />
         <div className="h-14 shrink-0" aria-hidden="true" />
 
-        {/* المحتوى — التمرير على body */}
-        <main id="ait-main" className="flex-1 min-w-0 w-full px-4 pt-4 sm:px-6 sm:pt-6 lg:px-8">
+        {/* المحتوى — التمرير على body — ★ v3.35: pb فاصل صغير بين آخر بطاقة وخط الفوتر */}
+        <main id="ait-main" className="flex-1 min-w-0 w-full px-4 pt-4 pb-5 sm:px-6 sm:pt-6 sm:pb-6 lg:px-8">
           <div className="ait-view mx-auto max-w-6xl" key={view + (viewId || "")}>
             {view === "home" && <Landing navigate={navigate} />}
             {view === "login" && <Login onDone={() => navigate("home")} />}

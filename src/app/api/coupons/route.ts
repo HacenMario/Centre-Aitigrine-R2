@@ -1,15 +1,17 @@
 /**
- * كوبونات الخصم والعروض (v3.8)
+ * كوبونات الخصم والعروض (v3.8 — محدثة v3.35)
  * GET    /api/coupons          → قائمة الكوبونات (إدارة/مساعد)
- * POST   /api/coupons          → إنشاء كوبون (إدارة/مساعد) { code, kind, value, description*, maxUses, expiresAt, minPrice }
- * PATCH  /api/coupons?id=      → تعديل (تفعيل/قيم) (إدارة/مساعد)
+ * POST   /api/coupons          → إنشاء كوبون (إدارة/مساعد) { code, kind, value, description*, maxUses, expiresAt, minPrice, specialistId? }
+ * PATCH  /api/coupons?id=      → تعديل (تفعيل/قيم/الأخصائي) (إدارة/مساعد)
  * DELETE /api/coupons?id=      → حذف (إدارة/مساعد)
- * GET    /api/coupons?validate=CODE&price=NN → تحقق عام للعميل: يعمل الكوبون على هذا السعر؟
+ * GET    /api/coupons?validate=CODE&price=NN&specialistId=? → تحقق عام للعميل: يعمل الكوبون على هذا السعر ومع هذا الأخصائي؟
  *   → { ok, coupon: { code, kind, value, discount } } أو خطأ مفهوم
+ * ★ v3.35: قصر الكوبون على جلسات أخصائي محدد — specialistId=null = عام لكل الأخصائيين
  */
 import { NextRequest } from "next/server";
+import { Types } from "mongoose";
 import { ok, fail, handle } from "@/lib/api-helpers";
-import { Coupon } from "@/lib/models";
+import { Coupon, User } from "@/lib/models";
 import { requireUser, isStaff, currentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 
@@ -25,9 +27,20 @@ type CouponLean = {
   usedCount: number;
   expiresAt: Date | null;
   minPrice: number;
+  specialistId?: unknown;
   active: boolean;
   createdAt?: Date;
 };
+
+/** ★ v3.35: تحقق من الأخصائي المحدد للكوبون — يعيد نص المعرف أو "" (عام) أو null (غير صالح) */
+async function resolveCouponSpecialist(raw: unknown): Promise<string | null> {
+  if (raw === undefined) return undefined as unknown as string;
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  const sp = await User.findById(s).lean<{ _id: unknown; role: string } | null>();
+  if (!sp || sp.role !== "specialist") return null;
+  return String(sp._id);
+}
 
 /** حساب الخصم المبلغ من كوبون على سعر */
 export function discountOf(c: { kind: string; value: number }, price: number): number {
@@ -49,6 +62,12 @@ export async function GET(req: NextRequest) {
         return fail(409, "استُنفدت عدد استخدامات هذا الكوبون");
       if (c.minPrice > 0 && price < c.minPrice)
         return fail(422, `هذا الكوبون يتطلب سعراً لا يقل عن ${c.minPrice} دج`);
+      /* ★ v3.35: كوبون خاص بجلسات أخصائي — لا يعمل إلا مع الأخصائي المختار عند الحجز */
+      if (c.specialistId) {
+        const wanted = (req.nextUrl.searchParams.get("specialistId") || "").trim();
+        if (!wanted || String(c.specialistId) !== wanted)
+          return fail(403, "هذا الكوبون مخصص لجلسات أخصائي محدد — اختر الأخصائي الصحيح عند الحجز");
+      }
       return ok({
         coupon: {
           code: c.code,
@@ -66,6 +85,12 @@ export async function GET(req: NextRequest) {
     const me = await requireUser();
     if (!isStaff(me.role)) return fail(403, "لا تملك صلاحية لإدارة الكوبونات");
     const rows = await Coupon.find({}).sort({ createdAt: -1 }).limit(300).lean<CouponLean[]>();
+    /* ★ v3.35: أسماء الأخصائيين المقيد بهم الكوبونات — استعلام واحد */
+    const specIds = [...new Set(rows.filter((c) => c.specialistId).map((c) => String(c.specialistId)))];
+    const specRows = specIds.length
+      ? await User.find({ _id: { $in: specIds } }).select("name").lean<{ _id: unknown; name: string }[]>()
+      : [];
+    const specNames = new Map(specRows.map((s) => [String(s._id), s.name]));
     return ok({
       items: rows.map((c) => ({
         _id: String(c._id),
@@ -79,6 +104,8 @@ export async function GET(req: NextRequest) {
         usedCount: c.usedCount || 0,
         expiresAt: c.expiresAt,
         minPrice: c.minPrice || 0,
+        specialistId: c.specialistId ? String(c.specialistId) : "",
+        specialistName: c.specialistId ? specNames.get(String(c.specialistId)) || "" : "",
         active: c.active !== false,
         expired: !!(c.expiresAt && new Date(c.expiresAt).getTime() < Date.now()),
       })),
@@ -101,6 +128,9 @@ export async function POST(req: NextRequest) {
     if (kind === "percent" && value > 100) return fail(400, "نسبة الخصم لا تتجاوز 100%");
     const exists = await Coupon.findOne({ code }).lean();
     if (exists) return fail(409, "رمز الكوبون مستعمل من قبل — اختر رمزاً آخر");
+    /* ★ v3.35: الأخصائي المحدد (اختياري) — "" أو غائب = عام لكل الأخصائيين */
+    const specId = await resolveCouponSpecialist(b.specialistId ?? "");
+    if (specId === null) return fail(400, "الأخصائي المحدد غير موجود");
     const doc = await Coupon.create({
       code,
       kind,
@@ -111,8 +141,9 @@ export async function POST(req: NextRequest) {
       maxUses: Math.max(0, Number(b.maxUses) || 0),
       minPrice: Math.max(0, Number(b.minPrice) || 0),
       expiresAt: b.expiresAt ? new Date(b.expiresAt) : null,
+      specialistId: specId || null,
     });
-    await logAudit({ _id: me._id, name: me.name, role: me.role }, "coupon.create", `كوبون: ${code}`, `${kind === "percent" ? `${value}%` : `${value} دج`}`, String(doc._id));
+    await logAudit({ _id: me._id, name: me.name, role: me.role }, "coupon.create", `كوبون: ${code}`, `${kind === "percent" ? `${value}%` : `${value} دج`}${specId ? " — أخصائي محدد" : ""}`, String(doc._id));
     return ok({ _id: String(doc._id) });
   });
 }
@@ -138,6 +169,12 @@ export async function PATCH(req: NextRequest) {
     if (b.maxUses !== undefined) c.maxUses = Math.max(0, Number(b.maxUses) || 0);
     if (b.minPrice !== undefined) c.minPrice = Math.max(0, Number(b.minPrice) || 0);
     if (b.expiresAt !== undefined) c.expiresAt = b.expiresAt ? new Date(b.expiresAt) : null;
+    /* ★ v3.35: تغيير/إزالة قصر الكوبون على أخصائي — "" = إزالة القصر (عام) */
+    if (b.specialistId !== undefined) {
+      const specId = await resolveCouponSpecialist(b.specialistId);
+      if (specId === null) return fail(400, "الأخصائي المحدد غير موجود");
+      c.specialistId = specId ? new Types.ObjectId(specId) : null;
+    }
     await c.save();
     const after = `${c.kind === "percent" ? c.value + "%" : c.value + " دج"} active=${c.active}`;
     await logAudit({ _id: me._id, name: me.name, role: me.role }, "coupon.update", `كوبون: ${c.code}`, `${before} → ${after}`, id);

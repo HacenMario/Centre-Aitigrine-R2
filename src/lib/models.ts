@@ -426,6 +426,9 @@ const AppointmentSchema = new Schema(
     createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
     remindedDay: { type: Boolean, default: false },
     remindedHour: { type: Boolean, default: false },
+    /** ★ v3.35: حجز فائت (تاريخه مضى وحالته لم تصرف بعد) — يُنبَّه الإدارة والمساعد مرة
+     *  واحدة لكل حجز فائت لمعالجته إلى منتهٍ أو ملغى في الوقت المناسب */
+    overdueNotified: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
@@ -851,6 +854,9 @@ const CouponSchema = new Schema(
     usedCount: { type: Number, default: 0, min: 0 },
     expiresAt: { type: Date, default: null },
     minPrice: { type: Number, default: 0, min: 0 }, // أدنى سعر جلسة لتطبيق الكوبون
+    /** ★ v3.35: قصر الكوبون على جلسات أخصائي محدد — ليقدم عرضاً خاصاً لزبائنه فقط؛
+     *  لا يعمل إلا إن كان هو الأخصائي المختار عند الحجز — null = عام لكل الأخصائيين */
+    specialistId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     active: { type: Boolean, default: true, index: true },
   },
   { timestamps: true }
@@ -1042,6 +1048,10 @@ const SpecialistApplicationSchema = new Schema(
     langs: { type: [String], default: ["ar"] },
     /** الشهادات والخبرة — نص حر يعرض على الإدارة فقط ولا يُنشر */
     credentials: { type: String, default: "", trim: true, maxlength: 1200 },
+    /** ★ v3.35: الصورة الشخصية للمرشّح — تُنسخ إلى حسابه فور الاعتماد فلا تُكمل الإدارة ملفه */
+    photoBase64: { type: String, default: "", maxlength: 1600000 },
+    /** ★ v3.35: صور إثبات الشهادات/الخبرة (حتى 3) — تراها الإدارة فقط عند المراجعة */
+    proofImages: { type: [String], default: [] },
     /** ★ v3.34: كلمة المرور يختارها المرشّح بنفسه عند التقديم — تُخزَّن مُعمّاة (bcrypt)
      *  فوراً ولا يظهر النص الصريح في أي مكان؛ عند الاعتماد يُنشأ الحساب بنفس الهاش
      *  فيدخل الأخصائي بكلمة المرور التي اختارها دون كلمات مؤقتة من الإدارة */
